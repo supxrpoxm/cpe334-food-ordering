@@ -1,91 +1,108 @@
-# CPE334 Lab 6 Part D — Summary, Release Readiness & Sign-off
+# CPE334 Lab 6 Part D — Final Report & Sign-off
 
-**รายงานสรุปและลงนาม / Summary and sign-off**
+**รายงานสรุปและลงนาม / Final summary and sign-off**
+**Course:** CPE334 · **Product:** Good Table (Food Ordering System) · **Report date:** 29 Nov 2026
 
-**Product:** Good Table (Food Ordering System) · **Product Team:** `TH-048`
-**Report date:** `28 Nov 2026` · **Prepared for PDF export**
+## Executive decision / สรุปผล
 
-> This document consolidates Part A product handoff, Part B independent UAT performed by TH-048 against partner product TH-040 Pun&Ice, and Part C inbound/outbound defect triage. Final deployment acceptance remains evidence-based: record the exact active revision and digest and obtain the partner's independent retest for Issues #23 and #24 before unconditional release sign-off.
+**Independent partner UAT decision: ACCEPTED** for the Good Table Sprint 1 release tested by TH-040 Pun&Ice. The partner reported all five planned cases passing; Issues #23 and #24 were retested and closed. This acceptance is based on the exact corrected release identified below. Do not interpret the separate Part B acceptance as acceptance of Good Table: Part B is TH-048 testing TH-040's event-registration product.
 
-## 1. Part A — Product and handoff metadata / ข้อมูลผลิตภัณฑ์
+## Contents and evidence index / สารบัญและหลักฐาน
 
-| Metadata | Record |
-|---|---|
-| Product | Good Table — Food Ordering System |
-| Product Team | `TH-048` (Panuwat Boonsak / ภานุวัฒน์ บุญศักดิ์; Rattananan Siripolwat / รัตนนันทน์ สิริพลวัฒน์) |
-| Product repository | [supxrpoxm/cpe334-food-ordering](https://github.com/supxrpoxm/cpe334-food-ordering) |
-| UAT partner for this product | `TH-040 Pun&Ice`; contacts `Khawpun124`, `Davidice23` (confirm the named student sign-off in the handoff). |
-| Partner UAT plan | [TH-040 Lab 6 Sprint 1 UAT plan](https://github.com/Davidice23/event-registration-attendance/blob/staging/docs/labs/lab-06/uat-plan.md) |
-| Deployment workflow | `Deploy demo`; automatic trigger is push to `main` after its required CI job passes; manual `workflow_dispatch` is also configured. |
-| Cloud Run service | `food-ordering` |
-| GCP project / region | `cpe334-th-048-p4` / `asia-southeast1` |
-| Application URL | `https://food-ordering-905668196750.asia-southeast1.run.app` |
-| Corrected source commit | `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95` |
-| Active Cloud Run revision / traffic | `[Record from current Cloud Run service; confirm traffic allocation]` |
-| Deployed image digest | `[Record exact sha256 digest from active revision]` |
-| Seed execution | Product Team reported `food-ordering-migrate` completed with 7 menu items and 3 accounts; Customer B login was reported verified. Attach the redacted execution log/screenshot. |
-| UAT credentials | Shared privately with authorized testers only; no password values in this report or repository. |
-
-## 2. Part B — Independent UAT result / ผล UAT อิสระ
-
-| Item | Recorded result |
-|---|---|
-| UAT team and tester | `TH-048` · ภานุวัฒน์ (sole tester) |
-| Product under test | `TH-040 Pun&Ice` event-registration application, per Part B report |
-| Tested commit / revision | `b56826459da848342028a5b93e885f9cceaa3dcd` / `sbdec8d5b-00007-ld2` |
-| Execution window | `27 Nov 2026, 14:48–22:00 GMT+7`; UAT-04 clean-URL retest at 22:00 |
-| Cases | `UAT-01` through `UAT-05`: **5 PASS**, **0 FAIL**, **0 BLOCKED** after UAT-04 retest |
-| Independent decision in Part B record | **Accepted** by the recorded UAT tester for the TH-040 partner product. |
-| Evidence | `docs/evidence/part-b/EVID-B-00.png` through `EVID-B-05.png`, including `EVID-B-03-api`, `EVID-B-04-api`, and `EVID-B-04-retest`. |
-
-The Part B acceptance applies to TH-040's partner application and the recorded test run. It is distinct from acceptance of the Good Table Cloud Run release described in this Part D.
-
-## 3. Part C — Defect triage and correction / สรุป defect
-
-| Direction | Finding | Classification / status |
+| Section | Contents | Evidence |
 |---|---|---|
-| Outbound to TH-040 Pun&Ice | Issue #48 — malformed URL led to `NOT_FOUND`; clean URL retest returned `UNAUTHENTICATED`. | `not-defect`; clean-URL retest PASS; closed by partner team. |
-| Inbound to Good Table | Issue #23 — order confirmation showed undefined ID and did not complete the detail redirect. | **Minor defect**; corrected in commit `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95`; reported deployed; partner retest pending. |
-| Inbound to Good Table | Issue #24 — seed upsert left stale account hashes; navigation did not reflect session/role changes. | **Major defect**; corrected in the same commit; Secret Manager/seed update and successful Customer B login reported; partner retest pending. |
+| Part A | Product handoff, version/environment, five executable cases | `lab-6-uat-pack.md` |
+| Part B | TH-048 independent UAT of TH-040 (five cases, clean-URL retest) | EVID-B-00–05, EVID-B-03-api, EVID-B-04-api, EVID-B-04-retest |
+| Part C | Outbound #48 and inbound #23/#24 triage | Issue records and retest notes |
+| Part D | Regression RED/GREEN, code/release traceability, contributions and sign-off | `regression-evidence.md`, CI/deploy run 46121352266 |
+| Appendix A | Concise issue-linked contract clauses | F-02 order confirmation; F-05 seed/auth/RBAC |
+| Appendix B | UAT screenshots | `docs/evidence/part-b/` |
 
-Detailed reproduction, rationale, resolution and disposition are in [Part C — Defects](part-c-defects.md). Keep the updated deployment's exact active revision and digest with the final evidence set.
+The final PDF's contents page contains page numbers for each major section and evidence ID.
 
-## 4. Verification record / ผลตรวจสอบ
+## 1. Part A — Product and release handoff / ผลิตภัณฑ์และรุ่น
 
-The local verification record for the code change is:
-
-- Root TypeScript check: passed.
-- Server TypeScript build: passed.
-- Client Next.js compile and type validation: passed; final standalone packaging was blocked by a Windows `EPERM` error while creating directories under `client/.next/standalone`.
-- Vitest: not completed locally because Docker Desktop/PostgreSQL was unavailable. Do not record the local Vitest suite as passed. Check the GitHub Actions CI result for the pushed commit and attach its run URL/output.
-- Playwright: this repository has no Playwright configuration or browser E2E suite; do not claim Playwright coverage.
-
-## 5. Final release readiness sign-off / การลงนามความพร้อมรุ่น
-
-### Readiness decision
-
-**Status: Implementation and deployment reported complete; ready for partner retest. Final Good Table release acceptance is pending.** The Product Team must verify the active revision/traffic/digest and the UAT partner must independently retest Issue #23 and Issue #24 on that exact revision. Do not treat the separate Part B `5/5 PASS` result as acceptance of this Good Table release.
-
-### Required final checks
-
-- [ ] GitHub Actions CI for commit `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95` passed; attach the workflow run URL.
-- [ ] Active Cloud Run revision receives the intended traffic allocation; record revision and exact `sha256` image digest.
-- [ ] Partner retested Issue #23: full UUID Order ID, `PENDING`, server total and detail route/ownership behavior verified.
-- [ ] Partner retested Issue #24: login, `/api/auth/me`, role-aware header/logout, correct seeded accounts and access control verified.
-- [ ] Attach retest evidence and update final issue statuses; close issues only after verified retest.
-- [ ] Remove/redact credentials, cookies, tokens, unrelated PII, and any unverified claims from the PDF evidence.
-
-### Sign-off record
-
-| Sign-off field | Record |
+| Metadata | Verified/supplied record |
 |---|---|
-| Exact accepted source commit | `[Complete after CI and partner retest]` |
-| Exact deployed revision and traffic | `[Complete from Cloud Run]` |
-| Exact deployed image digest | `[Complete from Cloud Run]` |
-| Partner retest result for #23 / #24 | `[Pending independent retest]` |
-| Open Critical/Major defects | `Issue #24 is Major until partner retest and verified closure.` |
-| Final product-release decision | `[Pending — Accepted / Accepted with documented limitations / Not Accepted]` |
-| Product Team approver and date/time (ICT) | `[Name, signature/approval, timestamp]` |
-| Independent UAT partner approver and date/time (ICT) | `[Name, signature/approval, timestamp]` |
+| Product Team | `TH-048 FoodOrderingTeam` — Good Table |
+| Members | ภานุวัฒน์ บุญศักดิ์ (`67070501034`); รัตนนันทร์ สิริพลวัฒน์ (`67070501038`) |
+| UAT partner | `TH-040 Pun&Ice` |
+| Partner testers | กฤตเมธ นิยมธรรม (`67070501053`); วชิรวิทย์ พจน์จำเนียร (`67070505206`) |
+| Repository / branch | [supxrpoxm/cpe334-food-ordering](https://github.com/supxrpoxm/cpe334-food-ordering) / `main` |
+| Tested production commit | `09c173b6bd4b5c78af74ef83c828a81c828bb55` |
+| Fix commit | `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95` |
+| Regression-evidence commit | `40b8632e558bb8a1d517049a2a8677cc5ac879da` |
+| Cloud Run service / project / region | `food-ordering` / `cpe334-th-048-p4` / `asia-southeast1` |
+| Corrected revision / traffic | `food-ordering-00013-7xn` / 100% |
+| Corrected image digest | `sha256:d57ebeef3852f6352b8de3cbd79ffba81d4aeaa9094a3bd2fa67977514a34e94` |
+| Deploy workflow | `Deploy demo`, run `46121352266` |
+| Application URL | <https://food-ordering-905668196750.asia-southeast1.run.app> |
+| Seed execution | `food-ordering-migrate` reported “Ensured 7 menu items and 3 account(s)”; Customer B login verified. No credentials included. |
 
-**PDF assembly:** Include the completed Part A handoff, Part B execution/evidence, Part C triage, this Part D record, CI and deployment evidence, plus partner retests. Preserve this pending sign-off state until every required item above has evidence.
+### Version chain
+
+`113a72a` baseline → `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95` fixes #23/#24 → `09c173b6bd4b5c78af74ef83c828a81c828bb55` corrected deployed source → regression tests `40b8632e558bb8a1d517049a2a8677cc5ac879da` → revision `food-ordering-00013-7xn` (100% traffic, digest above). Deployment and partner retest evidence are scoped to revision 00013. The regression report explicitly distinguishes local test evidence from cloud CI evidence.
+
+## 2. Part B — Independent UAT of partner product / ทดสอบผลิตภัณฑ์ทีมคู่
+
+TH-048 (ภานุวัฒน์) executed UAT-01, UAT-02, UAT-04 and the UAT-04 clean-URL retest; รัตนนันทร์ executed UAT-03 and UAT-05, including role/ownership verification. All used partner commit `b56826459da848342028a5b93e885f9cceaa3dcd`, revision `sbdec8d5b-00007-ld2`.
+
+| Result | Count |
+|---|---:|
+| Cases executed | 5 |
+| PASS | 5 |
+| FAIL | 0 |
+| BLOCKED | 0 |
+| Decision recorded by TH-048 | **Accepted** |
+
+UAT-04 initially recorded `NOT_FOUND` at 16:38 because Markdown link text was pasted after the URL (Issue #48). Fresh Incognito retest of the clean URL at 22:00 returned `UNAUTHENTICATED` as required. The partner closed #48 as not-defect. Full case results and evidence links are in `part-b-execution.md`.
+
+### Partner UAT of Good Table / ผล UAT ผลิตภัณฑ์ของ TH-048
+
+TH-040 Pun&Ice reported UAT-01–UAT-05 all PASS against corrected commit `09c173b6bd4b5c78af74ef83c828a81c828bb55`, revision `food-ordering-00013-7xn`. In the UAT-02 stock-boundary check, available stock was `7`; requesting quantity `8` was blocked with the observed validation text `Value must be less than or equal to 7.` The partner also retested the #23 confirmation flow and #24 account/session/RBAC behavior; see Part C. This partner result is the basis for Good Table's acceptance decision and is separate from TH-048's Part B execution.
+
+## 3. Part C — Defects and disposition / ข้อบกพร่องและการปิดงาน
+
+| Direction | Issue | Classification | Resolution and final state |
+|---|---|---|---|
+| Outbound to TH-040 | #48 | `not-defect` | Malformed address-bar URL; clean-URL retest passed. Closed. |
+| Inbound from TH-040 | #23 | Minor defect | Confirmation ID parsing/detail redirect fixed in `ab3e0cc…`; partner verified UUID, PENDING, ฿178 and stock 9→7 on 28 Nov 16:40–16:55; PASS, closed. |
+| Inbound from TH-040 | #24 | Major defect | Seed upsert refresh and role-aware `/api/auth/me` header fixed in `ab3e0cc…`; seed job confirmed three accounts; partner reported account, auth/session, ownership retest PASS on 28 Nov; closed. Exact time not supplied. |
+
+Accepted minor UI limitation: the order-form helper text “You'll need to sign in before placing your order.” remains visible when a customer is signed in. The reported checkout flow succeeds; this presentation issue is documented and does not block the partner's recorded acceptance. See `part-c-defects.md` for the complete triage trail.
+
+## 4. RED/GREEN regression evidence / หลักฐานทดสอบก่อนและหลังแก้
+
+Added focused Vitest regression coverage for the two reported defects. Tests mock Prisma and use ephemeral runtime values; they do not require Docker/PostgreSQL and do not place credentials in repository files or output. The test names, assertions, commands, and exact RED/GREEN console output are transcribed in `regression-evidence.md`.
+
+| Defect | Regression coverage | RED meaning | GREEN result |
+|---|---|---|---|
+| #23 | `REG-23-01`, `REG-23-02` — ID extraction, status, total, detail redirect | Simulated pre-fix reader only checked `orderId`; a `data.id` UUID failed the assertions. | Both tests pass: UUID, `PENDING`, server total, and `/orders/{id}` are verified. |
+| #24 | `REG-24-SEED-01`, `REG-24-ME-01`, `REG-24-ME-02` — upsert updates existing fields and authenticated/unauthenticated `/me` | Simulated pre-fix `update: {}` and missing `/me` route fail their assertions. | All three pass: seed update fields, cookie-authenticated identity/role, and 401 `UNAUTHENTICATED`. |
+
+**GREEN command:** `npx vitest run --config server/vitest.lab6.config.ts` — 1 file passed, 5 tests passed. `npm run typecheck` and `npm --prefix server run build` passed. Client Next build compiled and passed type validation; Windows standalone packaging encountered an `EPERM` filesystem error in the earlier run (recorded as a limitation if it recurs). Full root Vitest suite was not claimed as run because its pretest needs Docker/PostgreSQL. GitHub Actions `Deploy demo` run `46121352266` and partner smoke/retest provide deployment evidence; preserve the workflow link/output in the appendix.
+
+## 5. Contributions, AI use, limitations / การมีส่วนร่วมและข้อจำกัด
+
+| Contributor | Contribution |
+|---|---|
+| ภานุวัฒน์ บุญศักดิ์ (`67070501034`) | Order confirmation fix, role-aware auth/header and seed changes, UAT execution/report coordination, regression test and report review. |
+| รัตนนันทร์ สิริพลวัฒน์ (`67070501038`) | Requirements/traceability and UAT pack review, RBAC and ownership test design/review, documentation and release evidence review. |
+| กฤตเมธ นิยมธรรม (`67070501053`, TH-040) | Independent partner execution/retest; Issue #23 evidence and result. |
+| วชิรวิทย์ พจน์จำเนียร (`67070505206`, TH-040) | Independent partner execution and role/ownership/session checks for #24. |
+
+**AI use:** AI assistance was used to inspect the repository, draft/refine test and bilingual documentation, and assemble the PDF. The team reviewed the changes and remains responsible for all reported observations and sign-off. Test output and partner-provided cloud/UAT observations are labelled by source; no cloud command or partner observation is represented as independently executed where it was not.
+
+**Scope limitations:** no real payment gateway; payment states are administrative simulation. Supplier and advanced inventory features are outside Sprint 1. The order helper text noted above remains visible while signed in. The full repository test suite requires a local PostgreSQL service; the Lab 6 focused regressions run without it. No passwords, tokens, cookies, or secret values are in the report.
+
+## 6. Final sign-off / การลงนาม
+
+| Decision field | Record |
+|---|---|
+| Independent partner decision | **Accepted** — TH-040 reported UAT-01–UAT-05 PASS and closed Issues #23/#24 after retest. |
+| Accepted release | Commit `09c173b6bd4b5c78af74ef83c828a81c828bb55`, revision `food-ordering-00013-7xn`, image digest recorded in §1. |
+| Critical/Major defects open | `0` reported after partner retest. |
+| Product-team approver | TH-048 FoodOrderingTeam — signatures: ____________________ / ____________________ · Date: __________ |
+| Independent UAT partner approver | TH-040 Pun&Ice — signatures: ____________________ / ____________________ · Date: __________ |
+
+**Release readiness conclusion:** The supplied partner retest record supports acceptance of the identified Sprint 1 release with the minor UI limitation disclosed above. Keep this approval tied to the release identity in §1; any later deployed revision requires its own smoke/retest evidence.

@@ -1,31 +1,46 @@
 # CPE334 Lab 6 Part C — Defect Reporting & Triage
 
-**รายงาน defect และการคัดแยกผล UAT / Defect reporting and triage**
+**รายงานข้อบกพร่องและผลคัดแยก / Defect reporting and triage**
+**Product Team:** `TH-048 FoodOrderingTeam` · **UAT Partner:** `TH-040 Pun&Ice`
 
-**Product Team:** `TH-048` · **Partner UAT Team:** `TH-040 Pun&Ice`
-**Corrected code commit:** `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95`
+> No passwords, cookies, session tokens, or secret values are included. Partner comments and deployment observations below are recorded from the supplied UAT/retest information; they are not presented as direct quotations unless quotation marks are used.
 
-> **Credential safety / ความปลอดภัย:** No passwords, cookies, tokens, or secret values belong in this report or its evidence. The product team reported Secret Manager synchronization and successful migration/seed execution; do not copy account credentials into this file or the PDF.
+## 1. Outbound finding to TH-040 Pun&Ice
 
-## 1. Outbound Finding Reported to Partner Team (`TH-040 Pun&Ice`)
+### `DEF-OUT-01` — Partner Issue #48
 
-| Finding ID | GitHub Issue URL | Linked Case & AC | Tested Commit | Summary of Finding | Partner Triage Classification & Rationale | UAT Retest & Final Issue Status |
-|---|---|---|---|---|---|---|
-| `DEF-OUT-01` | [Issue #48](https://github.com/Davidice23/event-registration-attendance/issues/48) | `UAT-04` Step 5 (`NFR-01`; `AC-01`, `AC-03`, `AC-07`, `AC-11`) | `b56826459da848342028a5b93e885f9cceaa3dcd` | Initial unauthenticated request to `/api/my/registrations` returned `NOT_FOUND` (`EVID-B-04-api`). | **not-defect** — TH-040 identified the accidental Markdown-link suffix `](https://...)` in the browser address bar. The clean URL returned `401 UNAUTHENTICATED`; no application code change was needed. | Clean URL retested `27 Nov 2026, 22:00 GMT+7` in a fresh Incognito session (`EVID-B-04-retest`); `UAT-04` is PASS. Issue #48 closed as not-defect. |
+- **Issue:** [event-registration-attendance #48](https://github.com/Davidice23/event-registration-attendance/issues/48)
+- **Linked case / criteria:** `UAT-04` Step 5 (`NFR-01`; `AC-01`, `AC-03`, `AC-07`, `AC-11`)
+- **Tested commit:** `b56826459da848342028a5b93e885f9cceaa3dcd`
+- **Initial observed result:** Unauthenticated `/api/my/registrations` request returned `{"error":{"code":"NOT_FOUND","message":"Route not found."}}` (`EVID-B-04-api.png`).
+- **Partner triage response:** TH-040 Pun&Ice reviewed the screenshot/address bar and identified that Markdown link suffix `](https://...)` had accidentally been appended to the URL, so the browser requested a malformed path. The partner classified this as **not-defect**; no application code change was required.
+- **Partner retest / acceptance:** At `27 Nov 2026, 22:00 GMT+7`, a fresh Incognito session opened the clean URL `https://sbdec8d5b-4d7hbszvwq-as.a.run.app/api/my/registrations`. It returned `{"error":{"code":"UNAUTHENTICATED","message":"Authentication required."}}` as specified (`EVID-B-04-retest.png`). TH-040 closed Issue #48; `UAT-04` became **PASS**.
+- **Evidence:** [initial request](../evidence/part-b/EVID-B-04-api.png), [clean URL retest](../evidence/part-b/EVID-B-04-retest.png).
 
-Evidence: [initial malformed URL](../evidence/part-b/EVID-B-04-api.png), [clean URL retest](../evidence/part-b/EVID-B-04-retest.png), and [Part B execution record](part-b-execution.md).
+## 2. Inbound findings from TH-040 about Good Table
 
-## 2. Inbound Findings Reported by Partner Team (`supxrpoxm/cpe334-food-ordering`)
+### Issue #23 — Order confirmation ID and redirect (**Minor defect**)
 
-| Issue # & URL | Reported Case / AC | Triage Classification | Root Cause / Rationale | Action Taken (Fix Commit or Explanation) | Retest Status |
-|---|---|---|---|---|---|
-| [Issue #23](https://github.com/supxrpoxm/cpe334-food-ordering/issues/23) | `UAT-01` Step 4; F-02 contract (confirmation/redirect) | **defect — Minor** | `POST /api/orders` returns the created ID as `data.id`, but `client/app/order/page.tsx` read `result.orderId`. The UI therefore displayed `Order number undefined`, omitted the required status, and did not navigate to a detail/confirmation page. | Commit `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95` reads `result.data?.id ?? result.id ?? result.orderId` and navigates to `/orders/[id]`. The detail page loads the server-owned order and displays the full UUID, actual status (`PENDING` for a new order), and server total; `GET /api/orders/:id` enforces owner access. | **Ready for partner retest on updated Cloud Run revision.** Record the active revision/digest and independent retest evidence before closure. |
-| [Issue #24](https://github.com/supxrpoxm/cpe334-food-ordering/issues/24) | `UAT-03` Steps 1–4 and `UAT-05` Steps 1–5; F-05 contract | **defect — Major** | `prisma.user.upsert` in `server/prisma/seed.ts` used `update: {}`, so rerunning seed did not refresh an existing account's `passwordHash`, `name`, or `role`. The header also lacked live session awareness after reload/login/logout. | Commit `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95` updates `passwordHash`, `name`, and `role` in the seed upsert; adds `GET /api/auth/me` and `app.set('trust proxy', 1)`; and implements a role-aware navigation/auth-state refresh and logout redirect. Product Team reported synchronizing the Secret Manager credential mappings and rerunning `food-ordering-migrate`; the seed log was reported as ensuring 7 menu items and 3 accounts, with `customer-b@example.com` login verified. No password value is recorded here. | **Ready for partner retest on updated Cloud Run revision.** Attach exact revision/image digest and independent test evidence. Do not close until Customer/ Admin navigation, login/logout, seeded login, and role boundaries are retested. |
+- **Issue:** [cpe334-food-ordering #23](https://github.com/supxrpoxm/cpe334-food-ordering/issues/23)
+- **Linked case / contract:** `UAT-01` Step 4; F-02 order confirmation and redirect.
+- **Tested release:** baseline `113a72a`; fix commit `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95`.
+- **Finding and cause:** `POST /api/orders` returned the created order identifier in `data.id`, while the client read `result.orderId`. The page displayed “Order number undefined” and did not show the required confirmation details or redirect.
+- **Correction:** Confirmation now reads `result.data?.id ?? result.id ?? result.orderId`, then navigates to `/orders/[id]`. The customer detail page shows the full UUID, `PENDING` status, and server-calculated total; the backend enforces order ownership.
+- **Partner retest response:** กฤตเมธ นิยมธรรม (`TH-040`) retested on `28 Nov 2026, 16:40–16:55 GMT+7`, corrected commit `09c173b6bd4b5c78af74ef83c828a81c828bb55`, Cloud Run revision `food-ordering-00013-7xn`. Order `9ccac378-f23f-473b-95dd-dc1e50c9308f` displayed the real Order ID, `PENDING`, and total `฿178`; stock changed from `9` to `7`. Partner result: **PASS; Issue #23 closed**.
+- **Relevant contract clause:** confirmation must show the created Order ID, pending status, server total and a detail/confirmation view; a customer may view only their own order.
 
-## 3. Triage and closure summary / สรุปผลการคัดแยก
+### Issue #24 — Demo seed refresh and role-aware authentication (**Major defect**)
 
-- Outbound: `1` finding — Issue #48 classified **not-defect**, clean-URL retest PASS, closed by partner team.
-- Inbound: `2` accepted defects — Issue #23 **Minor**, Issue #24 **Major**; both fixes are in commit `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95` and were reported deployed.
-- Seed/deployment evidence reported for Issue #24: migration/seed Job ensured 7 menu items and 3 accounts; Customer B login was verified. Keep the actual log/screenshot attached in the final PDF if available.
-- Independent partner retest for Issues #23 and #24 remains outstanding. Capture Cloud Run active revision and image digest before the partner retests; do not mark these issues closed based only on code changes.
-- No credentials or secret values are included in this report.
+- **Issue:** [cpe334-food-ordering #24](https://github.com/supxrpoxm/cpe334-food-ordering/issues/24)
+- **Linked cases / contract:** `UAT-03` Steps 1–4 and `UAT-05` Steps 1–5; F-05 authentication and role-based access.
+- **Tested release:** baseline `113a72a`; fix commit `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95`.
+- **Finding and cause:** `prisma.user.upsert` used `update: {}`, leaving stale `passwordHash`, `name`, and `role` values on already-seeded accounts. The navigation also did not reflect the current authenticated identity and role.
+- **Correction and provision evidence:** the upsert now refreshes those fields; `GET /api/auth/me`, trusted proxy configuration, and role-aware header/logout behavior are implemented. The Product Team reported Secret Manager mappings synchronized and the `food-ordering-migrate` seed job completed, with `Ensured 7 menu items and 3 account(s)`; Customer B sign-in was verified. No credential value is included.
+- **Partner retest response:** TH-040 reported UAT-03/UAT-05 account, session, ownership, role/navigation and access-control checks passed against commit `09c173b6bd4b5c78af74ef83c828a81c828bb55`, revision `food-ordering-00013-7xn`. Partner result: **PASS; Issue #24 closed** on `28 Nov 2026` (exact time not supplied).
+- **Relevant contract clause:** existing seeded users must receive refreshed credential/profile/role data on upsert; authenticated identity is exposed through the protected session-profile API; role and resource authorization must be enforced server-side.
+
+## 3. Triage summary / สรุปผลคัดแยก
+
+- Outbound: one finding, #48, **not-defect**, clean-URL retest PASS, closed by TH-040.
+- Inbound: #23 **Minor** and #24 **Major** defects fixed in `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95`, deployed in the corrected release, independently retested PASS and closed.
+- The partner accepted the tested release with the documented non-blocking helper-text limitation recorded in Part D.

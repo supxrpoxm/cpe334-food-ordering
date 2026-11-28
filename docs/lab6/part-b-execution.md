@@ -13,7 +13,7 @@
 |---|---|
 | Lab / Part | CPE334 Lab 6 — Part B: Independent UAT Execution |
 | UAT Team | `TH-048` |
-| Tester | ภานุวัฒน์ — Sole Tester |
+| Testers | ภานุวัฒน์ บุญศักดิ์ and รัตนนันทร์ สิริพลวัฒน์ — TH-048 (two-person UAT team) |
 | Product Team | `TH-040 Pun&Ice` |
 | Product Team contacts | `Khawpun124`, `Davidice23` |
 | Partner Repository | https://github.com/Davidice23/event-registration-attendance |
@@ -24,7 +24,7 @@
 | Pre-test `/api/health` observed output | `{"commitSha":"b56826459da848342028a5b93e885f9cceaa3dcd"}` |
 | Pre-test check timestamp (ICT, UTC+7) | `27 Nov 2026, 14:48 GMT+7` |
 | Version gate decision | **MATCH** — observed `commitSha` matched the expected release baseline |
-| Browser / device used | `[TO BE FILLED]` |
+| Browser / device used | `Not recorded in the supplied execution evidence` |
 
 **Entry gate / เงื่อนไขก่อนเริ่ม:** Open the deployed application's `/api/health` endpoint and compare the observed `commitSha` with the expected value above. Continue only if it matches. Record the exact response and time in `EVID-B-00`. If the value differs or cannot be verified, stop and contact the Product Team; do not mark any case PASS.
 
@@ -38,9 +38,9 @@ For `Tested commitSha`, record the `commitSha` actually observed from `/api/heal
 |---|---|---|---|---|---|---|---|---|
 | UAT-01 | Normal domain journey: publish event → participant registration → organizer views roster. FR-01–FR-04; AC-01, AC-04, AC-07, AC-11 | ภานุวัฒน์ (TH-048) | 27 Nov 2026, 14:49–14:52 GMT+7 | `b56826459da848342028a5b93e885f9cceaa3dcd` | Event `UAT-TH048-01-1449`; description `Synthetic UAT event`; start `27 Nov 2026, 14:49 GMT+7`; location `UAT Room`; capacity `2`; registered by `participant-a@example.test` | Organizer A published the event. Participant A saw it on `/events`, registered, and saw `สมัครเมื่อ 27 Nov 2026, 14:51 GMT+7` on `/my/registrations`. Organizer A saw the privacy notice and one roster entry for Participant A with the same registration time; no email or PII was shown. | PASS | EVID-B-01 |
 | UAT-02 | Business rules / boundaries: seat count, duplicate registration, full event. BR-01–BR-03; AC-05, AC-08, AC-09 | ภานุวัฒน์ (TH-048) | 27 Nov 2026, 15:11–15:18 GMT+7 | `b56826459da848342028a5b93e885f9cceaa3dcd` | Event `UAT-TH048-02-1511`; description `Synthetic UAT event`; start `27 Nov 2026, 15:11 GMT+7`; location `UAT Room`; capacity `0`, then `1`; Participant A duplicate submission across two tabs, then Participant B registration attempt | Capacity `0` was rejected; capacity `1` published successfully. Participant A registered at 15:16 in Tab 1; Tab 2 displayed the duplicate-registration message without adding a duplicate. Participant B saw the full-event message and disabled button; the event did not appear in B's registrations. Organizer A's roster showed only Participant A. | PASS | EVID-B-02 |
-| UAT-03 | Authorization and ownership: organizer/participant access restrictions and roster data isolation. BR-04, NFR-02; AC-04, AC-06, AC-10, AC-12 | ภานุวัฒน์ (TH-048) | 27 Nov 2026, 15:23–15:50 GMT+7 | `b56826459da848342028a5b93e885f9cceaa3dcd` | Event `UAT-TH048-03-1523`; description `Synthetic UAT event`; start `27 Nov 2026, 15:23 GMT+7`; location `UAT Room`; capacity `2`; registered by Participant A; unauthorized roster UI/API access by Organizer B and Participant B | Organizer B did not see Organizer A's event in “จัดการกิจกรรมของฉัน” and saw the no-access message on direct roster URL. Participant B was redirected to `/events` without roster data or publish forms and had no registration entry. Organizer A later confirmed the roster still contained only Participant A at the original timestamp, with no observed data leak or mutation. | PASS | EVID-B-03, EVID-B-03-api |
+| UAT-03 | Authorization and ownership: organizer/participant access restrictions and roster data isolation. BR-04, NFR-02; AC-04, AC-06, AC-10, AC-12 | รัตนนันทร์ (TH-048) | 27 Nov 2026, 15:23–15:50 GMT+7 | `b56826459da848342028a5b93e885f9cceaa3dcd` | Event `UAT-TH048-03-1523`; description `Synthetic UAT event`; start `27 Nov 2026, 15:23 GMT+7`; location `UAT Room`; capacity `2`; registered by Participant A; unauthorized roster UI/API access by Organizer B and Participant B | Organizer B did not see Organizer A's event in “จัดการกิจกรรมของฉัน” and saw the no-access message on direct roster URL. Participant B was redirected to `/events` without roster data or publish forms and had no registration entry. Organizer A later confirmed the roster still contained only Participant A at the original timestamp, with no observed data leak or mutation. | PASS | EVID-B-03, EVID-B-03-api |
 | UAT-04 | State, history, and persistence: registration after reload/re-login and private data after logout. NFR-01; AC-01, AC-03, AC-07, AC-11 | ภานุวัฒน์ (TH-048) | 27 Nov 2026, 16:10–16:38; retest 22:00 GMT+7 | `b56826459da848342028a5b93e885f9cceaa3dcd` | Event `UAT-TH048-04-1610`; description `Synthetic UAT event`; start `27 Nov 2026, 16:10 GMT+7`; location `UAT Room`; capacity `3`; Participant A registration; reload, sign-out, Back/direct unauthenticated UI/API access, and clean-URL retest in fresh Incognito | UI persistence and route protection worked: registration remained visible through reload and re-login; unauthenticated UI visits redirected to Sign In. Initial API attempt used a URL with an accidentally pasted Markdown-link suffix and returned `NOT_FOUND` (Issue #48, `EVID-B-04-api`). Retest with the clean URL in a fresh Incognito session returned `UNAUTHENTICATED` / `Authentication required.` as expected (`EVID-B-04-retest`). | PASS | EVID-B-04, EVID-B-04-api, EVID-B-04-retest |
-| UAT-05 | Negative authentication: invalid credentials and unauthenticated API access. FR-01, NFR-02; AC-02 | ภานุวัฒน์ (TH-048) | 27 Nov 2026, 16:45–16:48 GMT+7 | `b56826459da848342028a5b93e885f9cceaa3dcd` | Unauthenticated Sign In attempts using `participant-a@example.test` and `nobody@example.test` with invalid credentials; direct unauthenticated `GET /api/auth/me` | Both attempts remained on Sign In and displayed the identical message `"Invalid email or password."`; the API returned `{"error":{"code":"UNAUTHENTICATED","message":"Authentication required."}}`. | PASS | EVID-B-05 |
+| UAT-05 | Negative authentication: invalid credentials and unauthenticated API access. FR-01, NFR-02; AC-02 | รัตนนันทร์ (TH-048) | 27 Nov 2026, 16:45–16:48 GMT+7 | `b56826459da848342028a5b93e885f9cceaa3dcd` | Unauthenticated Sign In attempts using `participant-a@example.test` and `nobody@example.test` with invalid credentials; direct unauthenticated `GET /api/auth/me` | Both attempts remained on Sign In and displayed the identical message `"Invalid email or password."`; the API returned `{"error":{"code":"UNAUTHENTICATED","message":"Authentication required."}}`. | PASS | EVID-B-05 |
 
 ### Status and evidence notes
 
@@ -219,7 +219,7 @@ Record one finding per issue in the partner repository if observed. Do not creat
 - Cases BLOCKED and reason: `0`
 - Tested release (`commitSha`) and revision: `b56826459da848342028a5b93e885f9cceaa3dcd` / `sbdec8d5b-00007-ld2`
 - Open findings / limitations: None recorded; Issue #48 was closed as not-defect after clean-URL retest.
-- Tester and decision timestamp (ICT): `ภานุวัฒน์ (TH-048) / 27 Nov 2026, 16:48 GMT+7`
+- Testers and decision timestamp (ICT): `ภานุวัฒน์ and รัตนนันทร์ (TH-048) / 27 Nov 2026, 16:48 GMT+7`
 - Evidence included in final PDF: `[TO BE FILLED — confirm all nine screenshots listed in the Part B checklist below are included and legible]`
 
 > Final acceptance is the independent UAT Team's decision. Do not mark the report accepted while required cases remain blocked or while the release/version gate is unresolved.

@@ -10,15 +10,15 @@ This pack is the executable handoff and evidence worksheet for Lab 6. It covers 
 |---|---|
 | Product / repository | Food Ordering System (Good Table) / `https://github.com/supxrpoxm/cpe334-food-ordering` |
 | Product Team students / IDs | Panuwat Boonsak (ภานุวัฒน์ บุญศักดิ์), 67070501034; Rattananan Siripolwat (รัตนนันทน์ สิริพลวัฒน์), 67070501038 |
-| Partner UAT Team students / IDs | [TBD] |
-| Sprint 1 tested release | Release 2, `main` commit `3e1b192e0f41bd7157cb5fc4c6e686995d60a1dc`; Lab 5 evidence does not state a separate Sprint 1 tag |
-| Corrected source release for Issues #23/#24 | `main` commit `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95`; deployment/retest identity must be recorded separately below |
-| Deployment evidence | Deploy run `44583799206`; image `asia-southeast1-docker.pkg.dev/cpe334-th-048-p4/food-ordering/food-ordering@sha256:52d603df80614b81a8ed4b64434432f57b3944bc8bdf02c66a7f8abcea628bdd` |
+| Partner UAT Team students / IDs | `TH-040 Pun&Ice`: กฤตเมธ นิยมธรรม (`67070501053`); วชิรวิทย์ พจน์จำเนียร (`67070505206`) |
+| Sprint 1 baseline | `113a72a` (before fixes for Issues #23/#24) |
+| Corrected source release for Issues #23/#24 | `main` commit `09c173b6bd4b5c78af74ef83c828a81c828bb55`; fix commit `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95` |
+| Deployment evidence | `Deploy demo` run `46121352266`; revision `food-ordering-00013-7xn`, 100% traffic; digest `sha256:d57ebeef3852f6352b8de3cbd79ffba81d4aeaa9094a3bd2fa67977514a34e94` |
 | Cloud Run service / project / region | `food-ordering` / `cpe334-th-048-p4` / `asia-southeast1` |
-| Cloud Run revision receiving traffic | Confirm from Cloud Run before UAT; the Lab 5 PDF does not record the revision name or traffic percentage |
-| Corrected Cloud Run revision / traffic / image digest | `[Record exact active revision, traffic allocation, and resolved image digest after the corrected release deploys]` |
+| Cloud Run revision receiving traffic | `food-ordering-00013-7xn` / 100% (supplied Cloud Run evidence) |
+| Corrected Cloud Run revision / traffic / image digest | `food-ordering-00013-7xn` / 100% / `sha256:d57ebeef3852f6352b8de3cbd79ffba81d4aeaa9094a3bd2fa67977514a34e94` |
 | UAT base URL | `https://food-ordering-905668196750.asia-southeast1.run.app` |
-| Readiness endpoints | `/api/health` → `{"status":"ok"}`; `/api/ready` → `{"status":"ready","db":"connected"}` when ready. Neither returns a commit SHA. |
+| Readiness endpoints | `/api/health` → `{"status":"ok"}`; `/api/ready` → `{"status":"ready","db":"connected"}` when ready. These responses do not identify commit SHA. |
 | Scope accepted for testing | F-01 through F-05 as implemented and contracted for Sprint 1; see `docs/sprints/sprint-1/` |
 | Known scope exclusions | Real payment gateway, persistent cart, supplier/advanced inventory, refunds/returns, analytics, cloud/container enhancements |
 | Handoff contact/channel and date | [TBD] |
@@ -26,21 +26,9 @@ This pack is the executable handoff and evidence worksheet for Lab 6. It covers 
 
 ### Release identity and readiness evidence
 
-The Lab 5 PDF records deploy run `44583799206`, the commit and full image digest above, plus a screenshot of the live Release 2 page. It does not show the Cloud Run revision receiving traffic or prove the traffic percentage is 100%. Before UAT, a project owner with Cloud Run access should capture this read-only output:
+The corrected release supplied for Lab 6 is `main` commit `09c173b6bd4b5c78af74ef83c828a81c828bb55`, deployed by `Deploy demo` run `46121352266` to revision `food-ordering-00013-7xn` with 100% traffic. The resolved image digest is `sha256:d57ebeef3852f6352b8de3cbd79ffba81d4aeaa9094a3bd2fa67977514a34e94`. These Cloud Run details were supplied by the Product Team. The health/readiness endpoints are smoke checks, not commit identity sources.
 
-```sh
-gcloud run services describe food-ordering \
-  --project=cpe334-th-048-p4 --region=asia-southeast1 \
-  --format='yaml(status.traffic)'
-
-gcloud run revisions describe REVISION_FROM_TRAFFIC_OUTPUT \
-  --project=cpe334-th-048-p4 --region=asia-southeast1 \
-  --format='value(status.imageDigest)'
-```
-
-Attach the output or a Cloud Run screenshot proving the selected revision receives 100% traffic and its image digest matches the digest above. If traffic is split, the digest differs, or the revision cannot be confirmed, pause UAT until the Product Team resolves release identity.
-
-The observed `/api/ready` response uses the key `db`, not `database`. A 200 response with `status: ready` and `db: connected` confirms application and database readiness; the `database` spelling in the Lab 5 PDF is a documentation mismatch. This readiness result does not independently verify the deployed commit or image.
+Earlier Lab 5 evidence concerned a different release and is retained in the archived Lab 5 PDF; it is not the UAT target recorded here.
 
 ### Safe account and data setup
 
