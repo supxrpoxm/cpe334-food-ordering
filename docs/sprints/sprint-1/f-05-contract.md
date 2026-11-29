@@ -1,5 +1,7 @@
 # Feature Contract: F-05 Role-Based Access Control & Auth
 
+> **Version:** `v1.1-lab7-cr#25` — Revised for Lab 7 Change Request #25 (Order Cancellation Role & Ownership Authorization Matrix). See [docs/lab7-change-contract.md](../../lab7-change-contract.md).
+
 ## 1. Feature Design & Business Rules
 
 - **Linked Requirements:** NFR-01 (primary; traceability: NFR-01 → F-05 → AC-07 / TEST-07), FR-01 (Public Catalog Access Boundary), FR-02 (Customer-only Order Creation Boundary), FR-03 (Admin-only Order Status Management Boundary), Decision-02 (JWT ใน HTTP-Only Cookie), Assumption-01 (Seeded Test Accounts), SRS §3.2 (Self-Registration และ Password Recovery อยู่นอก Scope ของ Sprint 1)
@@ -27,9 +29,9 @@
 
 - **Business Rules & Validation:**
   - **NFR-01:** Protected Endpoint ต้องปฏิเสธผู้ใช้ที่ไม่มีสิทธิ์ด้วย `401 Unauthorized` (ยังไม่ยืนยันตัวตน) หรือ `403 Forbidden` (ยืนยันตัวตนแล้วแต่ Role/Ownership ไม่ถูกต้อง)
-  - **NFR-01:** Customer ต้องเข้าถึงได้เฉพาะ Order ของตนเอง; การเข้าถึง Order ของ Customer ท่านอื่นต้องได้ `403 Forbidden`
-  - **NFR-01:** Customer ต้องไม่สามารถเรียก Admin Endpoint (`PATCH /api/v1/admin/orders/:id/status`) ได้; ต้องได้ `403 Forbidden`
-  - **NFR-01:** Admin ต้องไม่สามารถสร้าง Order ผ่าน `POST /api/orders` ได้; ต้องได้ `403 Forbidden` ตาม Access Matrix
+  - **NFR-01:** Customer ต้องเข้าถึงได้เฉพาะ Order ของตนเอง; การเข้าถึงหรือยกเลิก (`PATCH /api/orders/:id/cancel`, `v1.1-lab7-cr#25`) Order ของ Customer ท่านอื่นต้องได้ `403 FORBIDDEN_RESOURCE` โดยไม่เปิดเผยข้อมูล Order
+  - **NFR-01:** Customer ต้องไม่สามารถเรียก Admin Endpoint (`PATCH /api/v1/admin/orders/:id/status` รวมถึงการส่ง `{ status: "CANCELLED" }`) ได้; ต้องได้ `403 FORBIDDEN_ROLE`
+  - **NFR-01:** Admin ต้องไม่สามารถสร้าง Order ผ่าน `POST /api/orders` หรือยกเลิกผ่าน Customer Endpoint (`PATCH /api/orders/:id/cancel`, `v1.1-lab7-cr#25`) ได้; ต้องได้ `403 FORBIDDEN_ROLE` ตาม Access Matrix
   - **Decision-02:** JWT ต้องถูกเก็บใน HTTP-Only Cookie เท่านั้น; ห้ามเก็บใน `localStorage` หรือ `sessionStorage`
   - Cookie ต้องตั้งค่า `HttpOnly`, `SameSite=Lax`, `Path=/`, และ `Secure` ใน Production
   - `JWT_SECRET` ต้องอ่านจาก Environment Variable เท่านั้น; ห้าม Hardcode หรือ Commit ลง Repository
@@ -47,9 +49,9 @@
   - ไม่มี Cookie `access_token` → `401 UNAUTHORIZED` สำหรับ Protected Endpoint
   - JWT หมดอายุ, Signature ไม่ถูกต้อง, รูปแบบผิด, หรือ Role ไม่ถูกต้อง → `401 UNAUTHORIZED`
   - JWT ถูกต้องแต่ Role ไม่พอ → `403 FORBIDDEN_ROLE`
-  - Customer พยายามเข้าถึง Order ของ Customer ท่านอื่น → `403 FORBIDDEN_RESOURCE`
-  - Admin เรียก `POST /api/orders` → `403 FORBIDDEN_ROLE`
-  - Customer เรียก `PATCH /api/v1/admin/orders/:id/status` → `403 FORBIDDEN_ROLE`
+  - Customer พยายามเข้าถึงหรือยกเลิก Order ของ Customer ท่านอื่น → `403 FORBIDDEN_RESOURCE`
+  - Admin เรียก `POST /api/orders` หรือ `PATCH /api/orders/:id/cancel` → `403 FORBIDDEN_ROLE`
+  - Customer เรียก `PATCH /api/v1/admin/orders/:id/status` (รวมถึง `status: "CANCELLED"`) → `403 FORBIDDEN_ROLE`
   - Logout โดยไม่มี Cookie หรือ Logout ซ้ำ → `204 No Content` (Idempotent)
   - หลัง Logout แล้วนำ Token เดิมมาใช้ → Token ยังใช้ได้จนหมดอายุ (Sprint 1 Limitation ที่ต้องบันทึกและทดสอบตามพฤติกรรมจริง)
   - JWT ที่ถูกแก้ไข Claim `role` เป็น `ADMIN` โดยไม่มี Secret → Signature Verification ล้มเหลว → `401 UNAUTHORIZED`
@@ -63,7 +65,8 @@
   | Create New Order | `POST` | Permitted (Own `userId` only) | Denied (`403`) | Denied (`401`) |
   | View Order History | `GET` | Permitted (Own orders only) | Permitted (All system orders) | Denied (`401`) |
   | View Order Detail | `GET` | Permitted (Own order ID only) | Permitted (Any order ID) | Denied (`401`) |
-  | Update Order Status | `PATCH` | Denied (`403`) | Permitted (`/api/v1/admin/orders/:id/status`) | Denied (`401`) |
+  | Cancel Own Pending Order *(`v1.1-lab7-cr#25`)* | `PATCH` | Permitted (Own `PENDING` order only via `/api/orders/:id/cancel`; `403 FORBIDDEN_RESOURCE` for others) | Denied (`403 FORBIDDEN_ROLE`) | Denied (`401`) |
+  | Update Order Status | `PATCH` | Denied (`403 FORBIDDEN_ROLE`) | Permitted (`/api/v1/admin/orders/:id/status`) | Denied (`401`) |
 
 ## 2. Technical Specification
 
@@ -85,6 +88,7 @@
     - `POST /api/orders` — Customer เท่านั้น (F-02)
     - `GET /api/orders` — Customer (Own only) / Admin (All)
     - `GET /api/orders/:id` — Customer (Own only) / Admin (Any)
+    - `PATCH /api/orders/:id/cancel` *(`v1.1-lab7-cr#25`)* — Owning Customer เท่านั้น (`PENDING` only; F-02)
     - `PATCH /api/v1/admin/orders/:id/status` — Admin เท่านั้น (F-04)
   - `GET /api/products` — Public (F-01)
   - `GET /api/auth/me` — Implemented session-profile endpoint: reads the `access_token` HttpOnly cookie, returns `200` with `{ id, email, name, role }` in the standard `data` envelope, or `401 UNAUTHENTICATED` when the session is absent/invalid. This was added as an implementation extension after the original Sprint 1 baseline and does not change the role model.
@@ -177,6 +181,7 @@
 | **AC-07.5** | การแบ่งแยกสิทธิ์ระหว่าง Customer และ Admin ทำงานตาม Access Matrix | Admin เรียก `POST /api/orders` → `403`; Customer เรียก `PATCH /api/v1/admin/orders/:id/status` → `403`; Admin เรียก `PATCH` ได้; Customer เรียก `POST /api/orders` ได้เฉพาะของตนเอง | Customer: Order Creation/Own Read; Admin: All Orders/Status Update; ห้ามข้ามสิทธิ์ |
 | **AC-07.6** | Public Endpoint (`GET /api/products`, `POST /api/auth/login`, `POST /api/auth/logout`) เข้าถึงได้โดยไม่ต้องมี Token; Protected Endpoint ต้องมี Token ที่ถูกต้อง | Unauthenticated เรียก Protected Endpoint → `401`; Unauthenticated เรียก `GET /api/products` → `200`; Unauthenticated เรียก Login/Logout → ทำงานตาม Contract | Public vs Protected แยกชัดเจน |
 | **AC-07.7** | ระบบป้องกันการปลอมแปลง JWT และการยกระดับสิทธิ์ (Privilege Escalation) | แก้ไข Claim `role` เป็น `ADMIN` โดยไม่มี Secret → Signature Verification ล้มเหลว → `401`; ใช้ JWT ที่ Sign ด้วย Secret อื่น → `401`; ต้องไม่สามารถเข้าถึง Admin Resource ได้ | ทุก Role; ต้องไม่มีการยกระดับสิทธิ์ |
+| **AC-07.8** *(`v1.1-lab7-cr#25`)* | ระบบบังคับใช้สิทธิ์และ Ownership สำหรับการยกเลิก Order อย่างเคร่งครัดทั้งฝั่ง Customer (`PATCH /api/orders/:id/cancel`) และ Admin (`PATCH /api/v1/admin/orders/:id/status`) | Unauthenticated → `401 UNAUTHORIZED`; Customer B ยกเลิก Order ของ Customer A → `403 FORBIDDEN_RESOURCE` (ไม่รั่วไหลข้อมูล); `ADMIN` เรียก Customer cancel endpoint → `403 FORBIDDEN_ROLE`; `CUSTOMER` เรียก Admin status endpoint ด้วย `CANCELLED` → `403 FORBIDDEN_ROLE`; ทุกกรณีที่ถูกปฏิเสธต้องไม่มีการเปลี่ยนสถานะหรือคืนสต็อก | Customer (Own `PENDING` เท่านั้น); Admin (Admin endpoint เท่านั้น) |
 
 ## 4. Software Test Specification (STS)
 
@@ -194,6 +199,7 @@
 | **STS-F05-10** | AC-07.1 | Security / Integration | Seed Customer พร้อม `bcrypt` Hash; เปิด Log Capture | Login สำเร็จและตรวจสอบ Response/Log; ตรวจสอบค่าในฐานข้อมูล | `passwordHash` ไม่ถูกส่งใน Response และไม่ปรากฏใน Log; ค่าในฐานข้อมูลไม่ใช่ Plaintext และตรวจสอบด้วย `bcrypt.compare` ได้; Salt Rounds = 10 |
 | **STS-F05-11** | AC-07.2 | Security / API Integration (Negative) | Protected Endpoint; ไม่มี Cookie | เรียก Endpoint ด้วย JWT ที่ Role เป็นค่าที่ไม่รู้จัก (เช่น `SUPERADMIN`) และ JWT ที่ไม่มี Claim `userId` | ได้ `401 UNAUTHORIZED`; ไม่มีการประมวลผล Business Logic; ไม่มีข้อมูลถูกส่งคืน |
 | **STS-F05-12** | AC-07.4, AC-07.5 | Security / API Integration (Negative) | Seed Customer A และ Customer B; Login เป็น A | เรียก `GET /api/orders/:id` ของ B และ `PATCH /api/v1/admin/orders/:id/status` ของ B | `GET` Order ของ B → `403 FORBIDDEN_RESOURCE`; `PATCH` Admin Endpoint → `403 FORBIDDEN_ROLE`; ไม่มีข้อมูลของ B ถูกเปิดเผย |
+| **STS-F05-13** *(`v1.1-lab7-cr#25`)* | AC-07.8 | Security / RBAC Matrix Integration | Seed Customer A (เจ้าของ `PENDING` Order), Customer B, Admin; Login ครบทุกบัญชี | ทดสอบตารางสิทธิ์ของ `PATCH /api/orders/:id/cancel` และ `PATCH /api/v1/admin/orders/:id/status` (`{ status: "CANCELLED" }`) สำหรับ Unauthenticated, Customer A, Customer B, และ Admin | ทุกกรณีที่ไม่มีสิทธิ์คืน `401 UNAUTHORIZED`, `403 FORBIDDEN_RESOURCE`, หรือ `403 FORBIDDEN_ROLE` ตรงตาม Matrix โดยไม่เปลี่ยนสถานะ Order, ไม่คืนสต็อก และไม่เพิ่ม History; เฉพาะเจ้าของ Order (Customer A) ผ่าน Customer endpoint และเฉพาะ Admin ผ่าน Admin endpoint |
 
 ## 5. Completion Evidence
 - **TDD Evidence:**

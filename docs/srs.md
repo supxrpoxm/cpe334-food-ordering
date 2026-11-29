@@ -1,5 +1,7 @@
 # Part A: Software Requirements Specification (SRS) and Product Scope
 
+> **Version:** `v1.1-lab7-cr#25` (Lab 7 Maintenance Revision for Change Request #25 — Atomic Stock Restoration on Order Cancellation & Customer Self-Cancellation of Own `PENDING` Orders; baseline `v1.0.0-sprint1` / Lab 6 accepted release `09c173b`). See [lab7-change-contract.md](lab7-change-contract.md).
+
 ## 1. Stakeholder Problem & Context
 ร้านค้าขนาดเล็กต้องการระบบรับรายการสั่งซื้อและบริหารจัดการสินค้าออนไลน์ (E-Commerce & Food Ordering System) เพื่อเพิ่มช่องทางการขายและติดตามสถานะการจัดส่งได้อย่างแม่นยำ ปัจจุบันการสั่งซื้อสินค้าหรืออาหารผ่านช่องทางดั้งเดิมประสบปัญหาเรื่องความผิดพลาดในการคำนวณราคา การจัดการสต็อกสินค้าไม่ทันสมัย และขาดระบบติดตามสถานะคำสั่งซื้อที่มีประสิทธิภาพ
 
@@ -14,6 +16,7 @@
   - เข้าสู่ระบบด้วยบัญชีผู้ใช้ของตนเอง
   - ค้นหาและเลือกดูรายการสินค้า/อาหารพร้อมสต็อกที่มีจำหน่าย
   - ทำการสั่งซื้อสินค้า (Place Order) โดยเลือกสินค้าและระบุจำนวนที่ต้องการ
+  - ยกเลิกคำสั่งซื้อของตนเองได้เฉพาะเมื่อสถานะยังเป็น `PENDING` (`v1.1-lab7-cr#25`) โดยระบบคืนสต็อกสินค้ากลับคลังอัตโนมัติ
   - เรียกดูประวัติและรายละเอียดคำสั่งซื้อของตนเอง (Data Isolation)
 
 ### 2.2 Admin (ผู้ดูแลระบบร้านค้า)
@@ -33,7 +36,7 @@
 - **Authentication & Identity:** ระบบยืนยันตัวตนผ่าน Login/Logout และแยกบทบาทสิทธิ์การใช้งาน (RBAC) ระหว่าง Customer และ Admin/Operator ชัดเจน
 - **Catalog Display:** การดึงและแสดงรายการสินค้า/อาหารพร้อมสต็อกจริงจากฐานข้อมูล
 - **Order Placement & Stock Transaction:** ระบบสร้างคำสั่งซื้อที่ตัดสต็อกและคำนวณราคาสุทธิบน Server (Authoritative Server-Side Pricing) ภายใต้ Database Transaction
-- **Order State Management:** ระบบให้ Admin เปลี่ยนสถานะคำสั่งซื้อตาม Lifecycle ที่กำหนด
+- **Order State Management:** ระบบให้ Admin เปลี่ยนสถานะคำสั่งซื้อตาม Lifecycle ที่กำหนด และใน `v1.1-lab7-cr#25` รองรับการคืนสต็อกอัตโนมัติภายใต้ Transaction เมื่อออเดอร์ถูกเปลี่ยนเป็น `CANCELLED` รวมถึงให้ Customer ยกเลิกออเดอร์ของตนเองที่ยังอยู่ในสถานะ `PENDING` ได้
 - **Access Control & Data Isolation:** การจำกัดสิทธิ์ไม่ให้ Customer เข้าถึงข้อมูลของ Customer ท่านอื่น หรือเข้าถึง API ของ Admin
 
 ### 3.2 Explicit Exclusions (ขอบเขตที่ยกเว้นใน Sprint 1)
@@ -48,17 +51,17 @@
 
 ### 4.1 Functional Requirements (FR)
 - **FR-01 (Product Catalog Browsing):** ระบบต้องรองรับการดึงข้อมูลและแสดงรายการสินค้า ชื่อสินค้า ราคา และจำนวนสต็อกคงเหลือ ให้แก่ Customer ได้อย่างถูกต้อง
-- **FR-02 (Order Creation):** Customer ต้องสามารถเลือกสินค้า ระบุจำนวน และทำการส่งคำสั่งซื้อ (Place Order) เข้าสู่ระบบได้
-- **FR-03 (Admin Order Status Management):** ผู้ใช้ role `ADMIN` ต้องสามารถเรียกดูรายการคำสั่งซื้อทั้งหมด กรองตามสถานะ และเปลี่ยนสถานะตาม state machine ที่กำหนดได้; Sprint 1 ยังไม่รองรับ role `STAFF` แยกต่างหาก
+- **FR-02 (Order Creation & Customer Self-Cancellation):** Customer ต้องสามารถเลือกสินค้า ระบุจำนวน และทำการส่งคำสั่งซื้อ (Place Order) เข้าสู่ระบบได้ และ (`v1.1-lab7-cr#25`) สามารถยกเลิกคำสั่งซื้อของตนเองได้ผ่าน `PATCH /api/orders/:id/cancel` เฉพาะเมื่อคำสั่งซื้ออยู่ในสถานะ `PENDING` โดยคืนสต็อกสินค้าทั้งหมดของคำสั่งซื้อนั้นกลับคลังอย่างเป็น Atomic
+- **FR-03 (Admin Order Status Management):** ผู้ใช้ role `ADMIN` ต้องสามารถเรียกดูรายการคำสั่งซื้อทั้งหมด กรองตามสถานะ และเปลี่ยนสถานะตาม state machine ที่กำหนดได้; Sprint 1 ยังไม่รองรับ role `STAFF` แยกต่างหาก; (`v1.1-lab7-cr#25`) เมื่อ Admin เปลี่ยนสถานะคำสั่งซื้อเป็น `CANCELLED` ระบบต้องคืนจำนวนสินค้าทุกรายการในคำสั่งซื้อกลับไปยัง `Product.stockQuantity` ภายใน Transaction เดียวกัน
 
 ### 4.2 Business Rules (BR)
-- **BR-01 (Stock Validation):** ระบบต้องปฏิเสธการสร้างคำสั่งซื้อ หากจำนวนสินค้าที่สั่งซื้อมากกว่าสต็อกคงเหลือที่มีอยู่ในฐานข้อมูล (quantity > stock_quantity) หรือจำนวนสั่งซื้อไม่ถูกต้อง (quantity <= 0)
+- **BR-01 (Stock Validation & Stock Restoration):** ระบบต้องปฏิเสธการสร้างคำสั่งซื้อ หากจำนวนสินค้าที่สั่งซื้อมากกว่าสต็อกคงเหลือที่มีอยู่ในฐานข้อมูล (quantity > stock_quantity) หรือจำนวนสั่งซื้อไม่ถูกต้อง (quantity <= 0) และ (`v1.1-lab7-cr#25`) เมื่อคำสั่งซื้อถูกยกเลิก (`-> CANCELLED`) จากสถานะที่อนุญาต ระบบต้องคืน `OrderItem.quantity` ทุกรายการกลับไปยัง `Product.stockQuantity` อย่างเป็น Atomic และต้องไม่คืนสต็อกซ้ำ (Zero Double-Restock)
 - **BR-02 (Authoritative Price Preservation & Server Calculation):** ราคาสินค้าใน OrderItem ต้องถูกดึงมาจากฐานข้อมูลและบันทึก ณ เวลาที่กดสั่งซื้อ (Snapshot Price) โดยคำนวณราคารวมสุทธิ (total_amount) ที่ฝั่ง Server เท่านั้น และปฏิเสธราคาใดๆ ที่ส่งมาจากฝั่ง Client
-- **BR-03 (Order State Transition Constraint):** การเปลี่ยนสถานะต้องเป็นไปตาม state machine ที่อนุญาตเท่านั้น; `COMPLETED` และ `CANCELLED` เป็น terminal states และห้ามเปลี่ยนสถานะต่อ
+- **BR-03 (Order State Transition Constraint):** การเปลี่ยนสถานะต้องเป็นไปตาม state machine ที่อนุญาตเท่านั้น; `COMPLETED` และ `CANCELLED` เป็น terminal states และห้ามเปลี่ยนสถานะต่อ; (`v1.1-lab7-cr#25`) Customer เจ้าของคำสั่งซื้อสามารถเปลี่ยนได้เฉพาะ `PENDING -> CANCELLED` ผ่าน Customer cancel endpoint เท่านั้น ส่วน Admin สามารถยกเลิกได้จาก `PENDING`, `CONFIRMED`, `PREPARING`, `READY` (`PAID` และ `SHIPPED` ยังคงไม่อนุญาตให้ยกเลิกเนื่องจากกระบวนการคืนเงินอยู่นอกขอบเขตตาม `EX-03`) และคำสั่งซื้อเดิมที่เป็น `CANCELLED` ก่อน CR #25 จะไม่ถูกคืนสต็อกย้อนหลัง
 
 ### 4.3 Non-Functional Requirements (NFR)
-- **NFR-01 (Security & Role-Based Access Control):** API Endpoints สำหรับการจัดการออเดอร์ของผู้อื่น หรือเมนูของ Admin ต้องปฏิเสธการเข้าถึงจาก Customer โดยส่งคืนค่า HTTP 403 Forbidden ตรวจสอบและยืนยันโดย Automated API Test ใน Sprint 1
-- **NFR-02 (Data Integrity & Transactional Consistency):** การตรวจสอบสต็อก การลดจำนวนสต็อก และการบันทึก Order/OrderItem ต้องทำผ่าน Database Transaction (ACID) เพื่อป้องกันปัญหา Race Condition และข้อมูลไม่สอดคล้องกัน
+- **NFR-01 (Security & Role-Based Access Control):** API Endpoints สำหรับการจัดการออเดอร์ของผู้อื่น หรือเมนูของ Admin ต้องปฏิเสธการเข้าถึงจาก Customer โดยส่งคืนค่า HTTP 403 Forbidden (`FORBIDDEN_RESOURCE` สำหรับการเข้าถึงหรือยกเลิกออเดอร์ของลูกค้าท่านอื่น และ `FORBIDDEN_ROLE` สำหรับการข้ามบทบาทระหว่าง Customer และ Admin รวมถึงการที่ Admin เรียก Customer self-cancel endpoint ใน `v1.1-lab7-cr#25`) ตรวจสอบและยืนยันโดย Automated API Test
+- **NFR-02 (Data Integrity & Transactional Consistency):** การตรวจสอบสต็อก การลดจำนวนสต็อก การบันทึก Order/OrderItem รวมถึง (`v1.1-lab7-cr#25`) การอัปเดตสถานะเป็น `CANCELLED` แบบมีเงื่อนไข (Conditional Update) การคืนสต็อก และการบันทึก `OrderStatusHistory` ต้องทำผ่าน Database Transaction (ACID) เพื่อป้องกันปัญหา Race Condition (รวมถึง Concurrent Double-Cancel) และข้อมูลไม่สอดคล้องกัน
 
 ---
 

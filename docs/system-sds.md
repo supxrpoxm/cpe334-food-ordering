@@ -1,5 +1,7 @@
 # Part C: System-Level Software Design Specification (System-Level SDS)
 
+> **Version:** `v1.1-lab7-cr#25` (Lab 7 Maintenance Revision for Change Request #25 — Atomic Stock Restoration on Order Cancellation & Customer Self-Cancellation of Own `PENDING` Orders). See [lab7-change-contract.md](lab7-change-contract.md).
+
 ## 1. System Architecture & Data Stack
 
 ### 1.1 Architecture & Stack Choice
@@ -85,6 +87,9 @@ model OrderItem {
 
   @@map("order_items")
 }
+```
+
+> **Implemented Schema Baseline & CR #25 Migration Note (`v1.1-lab7-cr#25`):** The authoritative Sprint 1 Prisma schema in `server/prisma/schema.prisma` (migration `20261119000000_init`) extends the initial draft above with `Category`, `Product.isActive`/`imageUrl`/`categoryId`, the full `OrderStatus` enum (`PENDING`, `CONFIRMED`, `PREPARING`, `READY`, `COMPLETED`, `CANCELLED`, `PAID`, `SHIPPED`), and `OrderStatusHistory(id, orderId, previousStatus, newStatus, changedById, createdAt)`. **CR #25 requires no database schema migration (N/A)**: atomic stock restoration updates `Product.stockQuantity`, conditional cancellation updates `Order.status`, and audit logging inserts `OrderStatusHistory` using existing columns and foreign keys.
 
 ## 2. Access & Authorization Matrix
 
@@ -92,12 +97,13 @@ model OrderItem {
 
 | Operation / Resource Endpoint | Method | Customer Scope | Admin Scope | Unauthenticated |
 | :--- | :--- | :--- | :--- | :--- |
-| **User Login / Logout** | `POST` | Permitted (`/api/auth/*`) | Permitted (`/api/auth/*`) | Permitted |
-| **Browse Product Catalog** | `GET` | Permitted (`/api/products`) | Permitted (`/api/products`) | Permitted |
-| **Create New Order** | `POST` | Permitted (Own user ID only) | Denied (403 Forbidden) | Denied (401 Unauthorized) |
-| **View Order History** | `GET` | Permitted (Own orders only) | Permitted (All system orders) | Denied (401 Unauthorized) |
-| **View Order Detail** | `GET` | Permitted (Own order ID only) | Permitted (Any order ID) | Denied (401 Unauthorized) |
-| **Update Order Status** | `PATCH` | Denied (403 Forbidden) | Permitted (`/api/admin/orders/:id/status`) | Denied (401 Unauthorized) |
+| **User Login / Logout / Session** | `POST` / `GET` | Permitted (`/api/auth/login`, `/logout`, `/me`) | Permitted (`/api/auth/login`, `/logout`, `/me`) | Permitted (`login`/`logout`); `401` on `/me` |
+| **Browse Product Catalog** | `GET` | Permitted (`/api/products`, `/api/v1/products`) | Permitted (`/api/products`, `/api/v1/products`) | Permitted |
+| **Create New Order** | `POST` | Permitted (Own user ID only; `/api/orders`) | Denied (`403 FORBIDDEN_ROLE`) | Denied (`401 UNAUTHORIZED`) |
+| **View Order History** | `GET` | Permitted (Own orders only; `/api/orders`) | Permitted (All system orders) | Denied (`401 UNAUTHORIZED`) |
+| **View Order Detail** | `GET` | Permitted (Own order ID only; `/api/orders/:id`) | Permitted (Any order ID) | Denied (`401 UNAUTHORIZED`) |
+| **Cancel Own Pending Order** *(`v1.1-lab7-cr#25`)* | `PATCH` | Permitted (Own `PENDING` order only via `/api/orders/:id/cancel`; `403 FORBIDDEN_RESOURCE` for others; restores stock atomically) | Denied (`403 FORBIDDEN_ROLE`) | Denied (`401 UNAUTHORIZED`) |
+| **Update Order Status** *(restores stock on `CANCELLED` in `v1.1-lab7-cr#25`)* | `PATCH` | Denied (`403 FORBIDDEN_ROLE`) | Permitted (`/api/v1/admin/orders/:id/status`) | Denied (`401 UNAUTHORIZED`) |
 
 ---
 

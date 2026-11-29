@@ -1,5 +1,7 @@
 # Feature Contract: F-02 Customer Order Placement
 
+> **Version:** `v1.1-lab7-cr#25` — Revised for Lab 7 Change Request #25 (Customer Self-Cancellation of Own `PENDING` Orders & Atomic Stock Restoration). See [docs/lab7-change-contract.md](../../lab7-change-contract.md).
+
 ## 1. Feature Design & Business Rules
 
 - **Linked Requirements:** FR-02 (primary; traceability: FR-02 → F-02 → AC-02 / TEST-02), BR-01, BR-02, NFR-02 (บังคับใช้ผ่าน F-03), NFR-01 (Authentication/Authorization boundary), Decision-01 (Next.js + Express + Prisma + PostgreSQL), Decision-02 (JWT ใน HTTP-Only Cookie), Decision-03 (Order เริ่มต้นสถานะ PENDING), Assumption-01 (Seeded Test Accounts), EX-01 (ไม่เชื่อมต่อ Real Payment Gateway ใน Sprint 1)
@@ -12,6 +14,7 @@
   5. F-03 ตรวจสอบสต็อก, ตัดสต็อก, ดึงราคาจากฐานข้อมูล, คำนวณ `totalAmount` ฝั่ง Server และสร้าง `Order` + `OrderItem`
   6. ระบบบันทึก Order ด้วยสถานะเริ่มต้น `PENDING` และส่งคืน `201 Created` พร้อม Order ที่สร้างสำเร็จ
   7. Sprint 1 ไม่มีการเรียก Payment Gateway จริง; สถานะ `PAID` จะถูกเปลี่ยนโดย Admin ผ่าน F-04 ตาม Lifecycle เท่านั้น
+  8. **(`v1.1-lab7-cr#25`) Customer Self-Cancellation:** Customer เจ้าของ Order สามารถส่ง `PATCH /api/orders/:id/cancel` เพื่อยกเลิก Order ของตนเองได้เฉพาะเมื่อ `Order.status === PENDING` ระบบจะอัปเดตสถานะเป็น `CANCELLED` แบบ Conditional Update, คืน `OrderItem.quantity` ทุกรายการกลับไปยัง `Product.stockQuantity` (เรียงตาม `productId` เพื่อลด Deadlock) และบันทึก `OrderStatusHistory` (`changedById = customer.id`) ภายใต้ Database Transaction เดียวกัน
 
 - **Dependencies:**
   - F-01 Product Catalog Browsing สำหรับแสดงสินค้าและสต็อกล่าสุด
@@ -46,11 +49,18 @@
   - มี Request พร้อมกันจนสต็อกไม่พอ → Request ที่ชนะได้ `201`, Request ที่แพ้ได้ `409 INSUFFICIENT_STOCK` (ประสานงานกับ F-03/NFR-02)
   - Database Error ระหว่างสร้าง Order → `500 INTERNAL_ERROR`, Transaction ต้อง Rollback ทั้งหมด และไม่มี Order/Stock เปลี่ยนแปลง
 
+  - **(`v1.1-lab7-cr#25`) Customer Self-Cancellation Rules (`BR-01`, `BR-03`, `NFR-01`, `NFR-02`):**
+    - อนุญาตให้ยกเลิกผ่าน `PATCH /api/orders/:id/cancel` เฉพาะ Order ของตนเองที่อยู่ในสถานะ `PENDING` เท่านั้น; สถานะอื่นทั้งหมด (`CONFIRMED`, `PREPARING`, `READY`, `PAID`, `SHIPPED`, `COMPLETED`, `CANCELLED`) ต้องคืน `400 INVALID_STATUS_TRANSITION`
+    - การเปลี่ยนสถานะเป็น `CANCELLED` ต้องใช้ Conditional Atomic Update (`where: { id, status: PENDING }`) ร่วมกับการคืนสต็อกและบันทึก `OrderStatusHistory` ใน Transaction เดียวกัน เพื่อป้องกัน Concurrent Double-Cancel / Double-Restock
+    - Order ID ที่ไม่ใช่ UUID หรือไม่พบในฐานข้อมูล → `404 ORDER_NOT_FOUND`
+    - Customer พยายามยกเลิก Order ของ Customer ท่านอื่น → `403 FORBIDDEN_RESOURCE` (ห้ามเปิดเผยข้อมูล Order ปลายทาง)
+    - Admin เรียก `PATCH /api/orders/:id/cancel` → `403 FORBIDDEN_ROLE` (Admin ต้องใช้ `PATCH /api/v1/admin/orders/:id/status` ตาม F-04)
+
 - **Permissions:**
-  - **Customer:** Permitted เฉพาะการสร้าง Order ของตนเอง (`userId` จาก JWT)
-  - **Admin:** Denied `403 Forbidden` สำหรับ `POST /api/orders` ตาม Access Matrix ใน System SDS
-  - **Unauthenticated:** Denied `401 Unauthorized`
-  - **Data Isolation:** Customer ต้องไม่สามารถสร้าง Order แทน Customer ท่านอื่นได้
+  - **Customer:** Permitted เฉพาะการสร้าง Order ของตนเอง (`userId` จาก JWT) และการยกเลิก Order ของตนเองที่อยู่ในสถานะ `PENDING` (`PATCH /api/orders/:id/cancel`, `v1.1-lab7-cr#25`)
+  - **Admin:** Denied `403 FORBIDDEN_ROLE` สำหรับ `POST /api/orders` และ `PATCH /api/orders/:id/cancel` ตาม Access Matrix ใน System SDS
+  - **Unauthenticated:** Denied `401 UNAUTHORIZED`
+  - **Data Isolation:** Customer ต้องไม่สามารถสร้างหรือยกเลิก Order แทน Customer ท่านอื่นได้ (`403 FORBIDDEN_RESOURCE`)
 
 ## 2. Technical Specification
 
@@ -62,11 +72,13 @@
   - เมื่อสำเร็จ: แสดง Confirmation พร้อม Order ID, สถานะ `PENDING` และยอดรวมจาก Server แล้ว Redirect ไปยัง Order Detail/Confirmation Page
   - เมื่อ `409 INSUFFICIENT_STOCK`: แสดงข้อความสต็อกไม่พอ, Refresh ข้อมูลสต็อกจาก F-01 และไม่ล้างรายการที่เลือกทั้งหมด
   - เมื่อ `401`: Redirect ไปหน้า Login; เมื่อ `403`: แสดงข้อความไม่มีสิทธิ์และไม่แสดงปุ่มสั่งซื้อสำหรับ Admin
+  - **(`v1.1-lab7-cr#25`) Order Detail Cancellation UI (`/orders/[id]`):** แสดงปุ่ม "Cancel order" เฉพาะเมื่อผู้ใช้เป็น `CUSTOMER` เจ้าของ Order และสถานะเป็น `PENDING`; ปิดการใช้งานปุ่มระหว่างส่ง `PATCH /api/orders/:id/cancel`; เมื่อสำเร็จให้อัปเดตสถานะเป็น `CANCELLED` และแสดงข้อความยืนยันการคืนสต็อก; ซ่อนปุ่มสำหรับสถานะอื่นและสำหรับ `ADMIN`
 
 - **API Methods & Paths:**
   - `POST /api/orders` — Protected Endpoint (Customer เท่านั้น)
+  - `GET /api/orders`, `GET /api/orders/:id` — Protected Endpoints (Customer: Own only / Admin: All)
+  - `PATCH /api/orders/:id/cancel` *(`v1.1-lab7-cr#25`)* — Protected Endpoint (Owning Customer เท่านั้น; ยกเลิกได้เฉพาะ `PENDING` พร้อมคืนสต็อก)
   - Dependency ที่มีอยู่แล้ว: `GET /api/products` (F-01) สำหรับดึงข้อมูลสินค้าและสต็อก
-  - ไม่มี Public Endpoint ใหม่สำหรับ F-02 นอกเหนือจาก `POST /api/orders`
 
 - **Request, Response & Error Shapes:** (JSON)
 
@@ -122,18 +134,37 @@
   }
   ```
 
+  **Response — `200 OK` (`PATCH /api/orders/:id/cancel`, `v1.1-lab7-cr#25`)**
+  ```json
+  {
+    "success": true,
+    "data": {
+      "orderId": "0f9e8d7c-6b5a-4c3d-2e1f-0a9b8c7d6e5f",
+      "previousStatus": "PENDING",
+      "currentStatus": "CANCELLED",
+      "stockRestored": true,
+      "restoredItems": [
+        { "productId": "c4f1c2f0-8d8a-4f4e-9f0e-2f7a6b1c9d01", "quantity": 2 }
+      ],
+      "updatedAt": "2026-11-29T15:00:00.000Z"
+    }
+  }
+  ```
+
   **Error Codes ที่กำหนด**
   | HTTP Status | Error Code | Condition |
   | :--- | :--- | :--- |
   | 400 | `VALIDATION_ERROR` | Payload ไม่ถูกต้อง, `items` ว่าง, `quantity` ไม่ถูกต้อง |
   | 400 | `DUPLICATE_ITEM` | มี `productId` ซ้ำใน Request |
   | 400 | `CLIENT_PRICE_NOT_ALLOWED` | Client ส่งฟิลด์ราคาหรือยอดรวมมา |
+  | 400 | `INVALID_STATUS_TRANSITION` | *(`v1.1-lab7-cr#25`)* ยกเลิก Order ที่ไม่ใช่ `PENDING` หรือแพ้ Race ในการยกเลิกพร้อมกัน |
   | 401 | `UNAUTHORIZED` | ไม่มี JWT หรือ JWT ไม่ถูกต้อง/หมดอายุ |
   | 403 | `FORBIDDEN_ROLE` | Role ไม่ใช่ Customer |
-  | 403 | `FORBIDDEN_RESOURCE` | พยายามสร้าง Order แทน `userId` อื่น |
+  | 403 | `FORBIDDEN_RESOURCE` | พยายามสร้างหรือยกเลิก Order แทน `userId` อื่น |
   | 404 | `PRODUCT_NOT_FOUND` | `productId` ไม่มีในฐานข้อมูล |
+  | 404 | `ORDER_NOT_FOUND` | *(`v1.1-lab7-cr#25`)* `orderId` ไม่ใช่ UUID หรือไม่มีในฐานข้อมูล |
   | 409 | `INSUFFICIENT_STOCK` | `quantity` มากกว่าสต็อก ณ เวลา Transaction |
-  | 500 | `INTERNAL_ERROR` | Database/Transaction Error ที่ไม่คาดคิด |
+  | 500 | `INTERNAL_ERROR` | Database/Transaction Error ที่ไม่คาดคิด (Rollback ทั้งหมด) |
 
   หมายเหตุ: `Decimal` ถูก Serialize เป็น String เพื่อรักษาความแม่นยำของราคา
 
@@ -156,6 +187,7 @@
 | **AC-02.3** | ระบบระบุตัวตนจาก JWT Cookie และผูก Order กับ `userId` ของผู้ใช้ที่ Login | Body `userId` ไม่ตรงกับ JWT → `403 FORBIDDEN_RESOURCE`; ไม่มี/หมดอายุ/แก้ไข Token → `401`; Admin → `403` | Customer เท่านั้น; ห้ามสร้างแทนผู้อื่น |
 | **AC-02.4** | Boundary ของสต็อกทำงานถูกต้อง: `quantity = stockQuantity` สั่งซื้อสำเร็จและสต็อกเหลือ `0`; Multiple Items ถูกตัดสต็อกแบบ All-or-Nothing | `quantity = stockQuantity + 1` → `409`; Multiple Items ที่มีรายการหนึ่งสต็อกไม่พอ → ทั้ง Request ถูก Rollback | Customer เท่านั้น |
 | **AC-02.5** | Sprint 1 สร้าง Order สถานะ `PENDING` โดยไม่เรียก Real Payment Gateway และไม่มีฟิลด์ Payment ใน Response | Client กำหนด `status` → `400 VALIDATION_ERROR`; Client ส่ง `totalAmount` → `400 CLIENT_PRICE_NOT_ALLOWED`; ไม่มีการเปลี่ยนสถานะเป็น `PAID` อัตโนมัติ | Customer เท่านั้น; การเปลี่ยนสถานะเป็น `PAID` เป็นสิทธิ์ของ Admin ผ่าน F-04 |
+| **AC-02.6** *(`v1.1-lab7-cr#25`)* | Customer เจ้าของ Order ยกเลิก `PENDING` order ผ่าน `PATCH /api/orders/:id/cancel` ได้ `200 OK`, สถานะเปลี่ยนเป็น `CANCELLED`, `stockRestored = true`, คืน `Product.stockQuantity` ครบทุกรายการแบบ Atomic และบันทึก `OrderStatusHistory` (`changedById = customer.id`) | สถานะไม่ใช่ `PENDING` (`CONFIRMED`, `PREPARING`, `READY`, `PAID`, `SHIPPED`, `COMPLETED`, `CANCELLED`) → `400 INVALID_STATUS_TRANSITION`; Order ID ไม่พบ/ไม่ใช่ UUID → `404 ORDER_NOT_FOUND`; Concurrent double-cancel คืนสต็อกได้ครั้งเดียว; DB error → `500` Rollback ทั้งหมด | Owning `CUSTOMER` เท่านั้น; Customer B → `403 FORBIDDEN_RESOURCE`; `ADMIN` → `403 FORBIDDEN_ROLE`; Unauthenticated → `401` |
 
 ## 4. Software Test Specification (STS)
 
@@ -173,6 +205,12 @@
 | **STS-F02-10** | AC-02.5 | API Integration / E2E | Seed Customer, Product; Login แล้ว; ตั้ง Spy/Mock ยืนยันว่าไม่มีการเรียก External Payment Gateway | ส่ง Order ที่ถูกต้อง | `201 Created`; `status = PENDING`; Response ไม่มีฟิลด์ Payment; ไม่มี External Payment Call; ไม่มีการเปลี่ยนสถานะเป็น `PAID` |
 | **STS-F02-11** | AC-02, AC-02.4 | Concurrency / DB Integration | Seed Product E สต็อก `1`; Login เป็น Customer 2 คน | ยิง `POST /api/orders` พร้อมกันสำหรับ Product E จำนวน `1` ทั้งสอง Request | มีเพียง 1 Request ที่ได้ `201`; อีก Request ได้ `409 INSUFFICIENT_STOCK`; สต็อกสุดท้ายเป็น `0`; มี Order เพียง 1 รายการ (ประสานงาน F-03/NFR-02) |
 | **STS-F02-12** | AC-02 | API Integration (Negative / Rollback) | Seed Customer, Product; Login แล้ว; จำลอง Database Error ระหว่างสร้าง `OrderItem` | ส่ง Order ที่ผ่าน Validation | ได้ `500 INTERNAL_ERROR`; Transaction Rollback; ไม่มี Order/OrderItem ค้าง; สต็อกไม่ถูกตัด |
+| **STS-F02-13** *(`v1.1-lab7-cr#25`)* | AC-02.6 | API + DB Integration | Seed Customer A, Product 1 (`stock = 5`), Product 2 (`stock = 2`); Customer A สร้าง `PENDING` Order (Product 1 qty `2`, Product 2 qty `2` → สต็อกเหลือ `3`, `0`) | Customer A เรียก `PATCH /api/orders/:id/cancel` | `200 OK`, `previousStatus = PENDING`, `currentStatus = CANCELLED`, `stockRestored = true`, `restoredItems` ครบ 2 รายการ; DB `Order.status = CANCELLED`, สต็อกกลับเป็น `5` และ `2`, มี `OrderStatusHistory` 1 รายการ (`changedById = customerA.id`) |
+| **STS-F02-14** *(`v1.1-lab7-cr#25`)* | AC-02.6 | API + DB Integration (Boundary / Negative) | Seed Customer A ที่มี Order ในแต่ละสถานะที่ไม่ใช่ `PENDING` (`CONFIRMED`, `PREPARING`, `READY`, `PAID`, `SHIPPED`, `COMPLETED`, `CANCELLED`) | Customer A เรียก `PATCH /api/orders/:id/cancel` | ทุกกรณีได้ `400 INVALID_STATUS_TRANSITION`; DB status, `Product.stockQuantity` และ `OrderStatusHistory` ไม่เปลี่ยนแปลง |
+| **STS-F02-15** *(`v1.1-lab7-cr#25`)* | AC-02.6 | API Integration (Negative) | Customer A Login แล้ว | เรียก `PATCH /api/orders/<unknown-uuid>/cancel` และ `PATCH /api/orders/not-a-uuid/cancel` | ทั้งสองกรณีได้ `404 ORDER_NOT_FOUND`; ไม่มีการแก้ไขฐานข้อมูล |
+| **STS-F02-16** *(`v1.1-lab7-cr#25`)* | AC-02.6 | Concurrency / DB Integration | Seed Customer A, Admin, Product (`stock = 10`), Customer A สร้าง `PENDING` Order qty `4` (สต็อกเหลือ `6`) | ยิง `PATCH /api/orders/:id/cancel` พร้อมกัน 2 ครั้ง และทดสอบยิง Customer cancel แข่งกับ Admin `CANCELLED`/`CONFIRMED` | มีเพียง 1 Request ได้ `200 OK` อีก Request ได้ `400 INVALID_STATUS_TRANSITION`; ใน cancel-vs-cancel สต็อกสุดท้ายเป็น `10` (ไม่เป็น `14`) และมี `OrderStatusHistory` เพียง `1` รายการ |
+| **STS-F02-17** *(`v1.1-lab7-cr#25`)* | AC-02.6 | DB Integration (Rollback) | Seed Customer A, 2 Products, `PENDING` Order; ติดตั้ง DB Trigger จำลอง Error ระหว่างบันทึก `OrderStatusHistory` | Customer A เรียก `PATCH /api/orders/:id/cancel` | ได้ `500 INTERNAL_ERROR`; Transaction Rollback; DB `Order.status` ยังเป็น `PENDING`, สต็อกทั้ง 2 สินค้าไม่เปลี่ยน, ไม่มี History เพิ่ม |
+| **STS-F02-18** *(`v1.1-lab7-cr#25`)* | AC-02.6, AC-07.8 | Security / API Integration (Negative) | Seed Customer A (เจ้าของ `PENDING` Order, qty `2`, stock `8`), Customer B, Admin | เรียก `PATCH /api/orders/:id/cancel` แบบ (1) ไม่มี Cookie, (2) Customer B, (3) Admin | (1) `401 UNAUTHORIZED`, (2) `403 FORBIDDEN_RESOURCE` (ไม่รั่วไหลข้อมูล Order), (3) `403 FORBIDDEN_ROLE`; ทุกกรณี Order ยังเป็น `PENDING`, สต็อกยังเป็น `8`, ไม่มี History เพิ่ม |
 
 ## 5. Completion Evidence
 - **TDD Evidence:**
