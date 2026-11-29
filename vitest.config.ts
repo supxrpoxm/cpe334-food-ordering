@@ -3,6 +3,8 @@ import './tests/support/env';
 
 export default defineConfig({
   test: {
+    include: ['tests/**/*.test.ts'],
+    exclude: ['**/node_modules/**', '**/dist/**', 'server/tests/**'],
     environment: 'node',
     globals: false,
     fileParallelism: false,

@@ -6,6 +6,7 @@ import {
   createOrder,
   createProduct,
   createUser,
+  getStock,
   prisma,
   resetDatabase,
 } from './support/db';
@@ -227,5 +228,208 @@ describe('F-04 Admin Order Status Management', () => {
       .send({ status: 'NOT_A_REAL_STATUS' });
 
     expect(response.status).toBe(400);
+  });
+
+  describe('CR #25 Admin Cancellation Atomic Stock Restoration', () => {
+    it.each([
+      OrderStatus.PENDING,
+      OrderStatus.CONFIRMED,
+      OrderStatus.PREPARING,
+      OrderStatus.READY,
+    ])(
+      'STS-F04-05 restores multi-item stock atomically when ADMIN cancels a %s order',
+      async (initialStatus) => {
+        const admin = await createUser({
+          email: 'admin@example.com',
+          name: 'Admin One',
+          role: Role.ADMIN,
+        });
+        const customer = await createUser({
+          email: 'customer@example.com',
+          name: 'Customer One',
+          role: Role.CUSTOMER,
+        });
+        const product1 = await createProduct({
+          name: 'Green Curry',
+          price: '95.00',
+          stockQuantity: 7,
+          categoryName: 'Main Course',
+        });
+        const product2 = await createProduct({
+          name: 'Mango Sticky Rice',
+          price: '65.00',
+          stockQuantity: 0,
+          categoryName: 'Dessert',
+        });
+        const order = await createOrder({
+          userId: customer.id,
+          status: initialStatus,
+          items: [
+            { productId: product1.id, quantity: 3 },
+            { productId: product2.id, quantity: 2 },
+          ],
+        });
+
+        const response = await api()
+          .patch(`${ADMIN_ORDERS_URL}/${order.id}/status`)
+          .set('Cookie', authCookieFor(admin))
+          .send({ status: 'CANCELLED' });
+
+        expect(response.status).toBe(200);
+        expect(response.body.success).toBe(true);
+        expect(response.body.data).toMatchObject({
+          orderId: order.id,
+          previousStatus: initialStatus,
+          currentStatus: 'CANCELLED',
+          stockRestored: true,
+        });
+        expect(response.body.data.restoredItems).toHaveLength(2);
+        expect(response.body.data.restoredItems).toEqual(
+          expect.arrayContaining([
+            { productId: product1.id, quantity: 3 },
+            { productId: product2.id, quantity: 2 },
+          ]),
+        );
+        expect(typeof response.body.data.updatedAt).toBe('string');
+
+        const updatedOrder = await prisma.order.findUniqueOrThrow({
+          where: { id: order.id },
+        });
+        expect(updatedOrder.status).toBe(OrderStatus.CANCELLED);
+        expect(await getStock(product1.id)).toBe(10);
+        expect(await getStock(product2.id)).toBe(2);
+
+        const history = await prisma.orderStatusHistory.findMany({
+          where: { orderId: order.id },
+        });
+        expect(history).toHaveLength(1);
+        expect(history[0]).toMatchObject({
+          orderId: order.id,
+          previousStatus: initialStatus,
+          newStatus: OrderStatus.CANCELLED,
+          changedById: admin.id,
+        });
+      },
+    );
+
+    it.each([
+      OrderStatus.PAID,
+      OrderStatus.SHIPPED,
+      OrderStatus.COMPLETED,
+      OrderStatus.CANCELLED,
+    ])(
+      'STS-F04-06 rejects ADMIN cancellation from %s without restoring stock or writing history',
+      async (status) => {
+        const { adminCookie, product, order } = await seedOrderFixture(status);
+
+        const response = await api()
+          .patch(`${ADMIN_ORDERS_URL}/${order.id}/status`)
+          .set('Cookie', adminCookie)
+          .send({ status: 'CANCELLED' });
+
+        expect(response.status).toBe(400);
+        expect(errorCode(response)).toBe('INVALID_STATUS_TRANSITION');
+
+        const unchanged = await prisma.order.findUniqueOrThrow({
+          where: { id: order.id },
+        });
+        expect(unchanged.status).toBe(status);
+        expect(await getStock(product.id)).toBe(20);
+        expect(
+          await prisma.orderStatusHistory.count({ where: { orderId: order.id } }),
+        ).toBe(0);
+      },
+    );
+
+    it('STS-F04-07 prevents double stock restoration on concurrent ADMIN double-cancel', async () => {
+      const admin = await createUser({
+        email: 'admin@example.com',
+        name: 'Admin One',
+        role: Role.ADMIN,
+      });
+      const customer = await createUser({
+        email: 'customer@example.com',
+        name: 'Customer One',
+        role: Role.CUSTOMER,
+      });
+      const product = await createProduct({
+        name: 'Tom Yum',
+        price: '120.00',
+        stockQuantity: 5,
+        categoryName: 'Main Course',
+      });
+      const order = await createOrder({
+        userId: customer.id,
+        status: OrderStatus.CONFIRMED,
+        items: [{ productId: product.id, quantity: 3 }],
+      });
+      const adminCookie = authCookieFor(admin);
+
+      const [first, second] = await Promise.all([
+        api()
+          .patch(`${ADMIN_ORDERS_URL}/${order.id}/status`)
+          .set('Cookie', adminCookie)
+          .send({ status: 'CANCELLED' }),
+        api()
+          .patch(`${ADMIN_ORDERS_URL}/${order.id}/status`)
+          .set('Cookie', adminCookie)
+          .send({ status: 'CANCELLED' }),
+      ]);
+
+      expect([first.status, second.status].sort((a, b) => a - b)).toEqual([
+        200, 400,
+      ]);
+      const loser = first.status === 400 ? first : second;
+      expect(errorCode(loser)).toBe('INVALID_STATUS_TRANSITION');
+
+      const storedOrder = await prisma.order.findUniqueOrThrow({
+        where: { id: order.id },
+      });
+      expect(storedOrder.status).toBe(OrderStatus.CANCELLED);
+      expect(await getStock(product.id)).toBe(8);
+      expect(
+        await prisma.orderStatusHistory.count({ where: { orderId: order.id } }),
+      ).toBe(1);
+    });
+
+    it('STS-F04-08 denies customers and unauthenticated callers from cancelling via the admin endpoint', async () => {
+      const { customerCookie, product, order } = await seedOrderFixture(
+        OrderStatus.PENDING,
+      );
+      const otherCustomer = await createUser({
+        email: 'customer-b@example.com',
+        name: 'Customer B',
+        role: Role.CUSTOMER,
+      });
+
+      const unauthResponse = await api()
+        .patch(`${ADMIN_ORDERS_URL}/${order.id}/status`)
+        .send({ status: 'CANCELLED' });
+      expect(unauthResponse.status).toBe(401);
+      expect(errorCode(unauthResponse)).toBe('UNAUTHORIZED');
+
+      const ownerResponse = await api()
+        .patch(`${ADMIN_ORDERS_URL}/${order.id}/status`)
+        .set('Cookie', customerCookie)
+        .send({ status: 'CANCELLED' });
+      expect(ownerResponse.status).toBe(403);
+      expect(errorCode(ownerResponse)).toBe('FORBIDDEN_ROLE');
+
+      const otherResponse = await api()
+        .patch(`${ADMIN_ORDERS_URL}/${order.id}/status`)
+        .set('Cookie', authCookieFor(otherCustomer))
+        .send({ status: 'CANCELLED' });
+      expect(otherResponse.status).toBe(403);
+      expect(errorCode(otherResponse)).toBe('FORBIDDEN_ROLE');
+
+      const unchanged = await prisma.order.findUniqueOrThrow({
+        where: { id: order.id },
+      });
+      expect(unchanged.status).toBe(OrderStatus.PENDING);
+      expect(await getStock(product.id)).toBe(20);
+      expect(
+        await prisma.orderStatusHistory.count({ where: { orderId: order.id } }),
+      ).toBe(0);
+    });
   });
 });

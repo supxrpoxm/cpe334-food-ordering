@@ -1,0 +1,185 @@
+==============================================================================
+CPE334 Lab 7 — CR #25 Test-First RED Evidence
+==============================================================================
+Branch             : feat/lab7-order-cancellation
+Tested Commit Hash : e9ccf022b68fd58841bbab3788ade585d01d3f15 (docs-only contract commit; server/ and client/ unmodified)
+Date (Local)       : 2026-11-29 23:26:57 +07:00
+Database           : PostgreSQL 16-alpine (Docker Compose service `db`, localhost:5433, schema `test`)
+Command            : npx vitest run
+Exit Code          : 1 (Expected RED)
+Summary            : Test Files 3 failed | 2 passed (5); Tests 18 failed | 81 passed (99)
+
+Failure Summary (All genuine unimplemented-behavior RED failures):
+- tests/f02-order-placement.test.ts (12 failed / 37 total):
+  * STS-F02-13..18 fail because PATCH /api/orders/:id/cancel is not implemented yet
+    (Express returns 404 NOT_FOUND instead of 200 / 400 / 403 / 404 ORDER_NOT_FOUND / 500).
+- tests/f04-admin-order-status.test.ts (5 failed / 19 total):
+  * STS-F04-05 (PENDING, CONFIRMED, PREPARING, READY) fails because PATCH /api/v1/admin/orders/:id/status
+    does not yet restore Product.stockQuantity or return stockRestored: true / restoredItems.
+  * STS-F04-07 fails because concurrent admin cancellation does not restore stock (received 5, expected 8).
+- tests/f05-auth-rbac.test.ts (1 failed / 19 total):
+  * STS-F05-13 fails because PATCH /api/orders/:id/cancel returns 404 instead of 403 FORBIDDEN_RESOURCE.
+- Existing Sprint 1 suites (f01, f03, and all pre-existing f02/f04/f05 tests): ALL PASSED.
+==============================================================================
+
+ RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
+
+Environment variables loaded from .env
+Prisma schema loaded from server\prisma\schema.prisma
+
+✔ Generated Prisma Client (v6.19.3) to .\server\node_modules\@prisma\client in 51ms
+
+Environment variables loaded from .env
+Prisma schema loaded from server\prisma\schema.prisma
+Datasource "db": PostgreSQL database "food_ordering", schema "test" at "localhost:5433"
+
+PostgreSQL database food_ordering created at localhost:5433
+
+Your database is now in sync with your Prisma schema. Done in 140ms
+
+ ❯ tests/f05-auth-rbac.test.ts (19 tests | 1 failed) 3395ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-01 logs in with valid credentials and issues an HttpOnly JWT cookie 252ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-02 rejects a wrong password with generic INVALID_CREDENTIALS 121ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-02 rejects an unknown email with the same generic message 122ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-02 rejects a missing email with 400 VALIDATION_ERROR 62ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-02 rejects a missing password with 400 VALIDATION_ERROR 61ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-02 normalizes email by trimming and lowercasing before lookup 171ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-03 rejects protected requests without a valid JWT 74ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-04 logout clears the cookie and is idempotent 180ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-05 documents that a logged-out token still works until it expires 194ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-06 isolates customer orders while allowing admin access to all orders  420ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-07 enforces the customer/admin access matrix  365ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-08 keeps public endpoints public and protected endpoints protected 183ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-09 rejects a JWT whose role claim was tampered to ADMIN 66ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-09 rejects a JWT signed with a different secret 63ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-10 never exposes the password hash and stores only a bcrypt hash 231ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-11 rejects an unknown role claim with 401 63ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-11 rejects a JWT without a userId claim with 401 8ms
+   ✓ F-05 Role-Based Access Control & Auth > STS-F05-12 prevents a customer from reading or mutating another customer order 237ms
+   × F-05 Role-Based Access Control & Auth > STS-F05-13 enforces the full role and ownership access matrix across order cancellation endpoints 521ms
+     → expected 404 to be 403 // Object.is equality
+ ❯ tests/f02-order-placement.test.ts (37 tests | 12 failed) 3184ms
+   ✓ F-02 Customer Order Placement > STS-F02-01 creates a PENDING order using server-side price and decrements stock 147ms
+   ✓ F-02 Customer Order Placement > STS-F02-02 rejects an empty items array 77ms
+   ✓ F-02 Customer Order Placement > STS-F02-02 rejects quantity 0 72ms
+   ✓ F-02 Customer Order Placement > STS-F02-02 rejects negative quantity 73ms
+   ✓ F-02 Customer Order Placement > STS-F02-02 rejects non-integer quantity 1.5 71ms
+   ✓ F-02 Customer Order Placement > STS-F02-02 rejects items that are not an array 72ms
+   ✓ F-02 Customer Order Placement > STS-F02-02 rejects duplicate productId values 73ms
+   ✓ F-02 Customer Order Placement > STS-F02-03 returns 404 PRODUCT_NOT_FOUND for an unknown productId 73ms
+   ✓ F-02 Customer Order Placement > STS-F02-04 rejects client-supplied unitPrice 72ms
+   ✓ F-02 Customer Order Placement > STS-F02-04 rejects client-supplied totalAmount 75ms
+   ✓ F-02 Customer Order Placement > STS-F02-04 rejects client-supplied price field 72ms
+   ✓ F-02 Customer Order Placement > STS-F02-04 rejects client-supplied status and never accepts PAID 73ms
+   ✓ F-02 Customer Order Placement > STS-F02-05 rejects an unauthenticated request with 401 76ms
+   ✓ F-02 Customer Order Placement > STS-F02-05 rejects an ADMIN with 403 FORBIDDEN_ROLE 72ms
+   ✓ F-02 Customer Order Placement > STS-F02-05 rejects creating an order for another userId 127ms
+   ✓ F-02 Customer Order Placement > STS-F02-06 rejects an expired JWT with 401 71ms
+   ✓ F-02 Customer Order Placement > STS-F02-06 rejects a JWT with a corrupted signature 71ms
+   ✓ F-02 Customer Order Placement > STS-F02-06 rejects a malformed JWT with 401 74ms
+   ✓ F-02 Customer Order Placement > STS-F02-06 rejects a JWT signed with a different secret 70ms
+   ✓ F-02 Customer Order Placement > STS-F02-07 succeeds when quantity equals stock and leaves stock at 0 78ms
+   ✓ F-02 Customer Order Placement > STS-F02-08 rejects quantity greater than stock with 409 and no writes 78ms
+   ✓ F-02 Customer Order Placement > STS-F02-09 rolls back all items when one item has insufficient stock 86ms
+   ✓ F-02 Customer Order Placement > STS-F02-10 creates PENDING without any payment gateway call or payment fields 82ms
+   ✓ F-02 Customer Order Placement > STS-F02-11 allows only one winner when two customers race for the last item 144ms
+   ✓ F-02 Customer Order Placement > STS-F02-12 rolls back when a database error occurs while creating OrderItem 110ms
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-13 allows a customer to cancel their own PENDING order and atomically restores multi-item stock 89ms
+     → expected 404 to be 200 // Object.is equality
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-14 rejects customer cancellation when order status is CONFIRMED 76ms
+     → expected 404 to be 400 // Object.is equality
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-14 rejects customer cancellation when order status is PREPARING 77ms
+     → expected 404 to be 400 // Object.is equality
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-14 rejects customer cancellation when order status is READY 75ms
+     → expected 404 to be 400 // Object.is equality
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-14 rejects customer cancellation when order status is PAID 74ms
+     → expected 404 to be 400 // Object.is equality
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-14 rejects customer cancellation when order status is SHIPPED 72ms
+     → expected 404 to be 400 // Object.is equality
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-14 rejects customer cancellation when order status is COMPLETED 72ms
+     → expected 404 to be 400 // Object.is equality
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-14 rejects customer cancellation when order status is CANCELLED 72ms
+     → expected 404 to be 400 // Object.is equality
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-15 returns 404 ORDER_NOT_FOUND for unknown or malformed order IDs 75ms
+     → expected 'NOT_FOUND' to be 'ORDER_NOT_FOUND' // Object.is equality
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-16 prevents double stock restoration on concurrent customer double-cancel and cross-actor races 138ms
+     → expected [ 404, 404 ] to deeply equal [ 200, 400 ]
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-17 rolls back order status and stock restoration when history write fails 85ms
+     → expected 404 to be 500 // Object.is equality
+   × F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-18 enforces authentication, ownership, and role boundaries on customer cancellation 188ms
+     → expected 404 to be 403 // Object.is equality
+ ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 1563ms
+   ✓ F-03 Server-side Stock & Pricing Engine > STS-F03-10 processes five concurrent requests without lost updates  361ms
+ ❯ tests/f04-admin-order-status.test.ts (19 tests | 5 failed) 2692ms
+   ✓ F-04 Admin Order Status Management > STS-F04-01 denies a CUSTOMER from listing all orders 175ms
+   ✓ F-04 Admin Order Status Management > STS-F04-01 denies unauthenticated access with 401 132ms
+   ✓ F-04 Admin Order Status Management > AC-F04-01 lets an ADMIN list all orders and filter by status 157ms
+   ✓ F-04 Admin Order Status Management > STS-F04-02 rejects PENDING -> COMPLETED with INVALID_STATUS_TRANSITION 144ms
+   ✓ F-04 Admin Order Status Management > STS-F04-03 rejects updating a CANCELLED order 132ms
+   ✓ F-04 Admin Order Status Management > AC-F04-03 rejects updating a COMPLETED order 129ms
+   ✓ F-04 Admin Order Status Management > AC-F04-02 follows the allowed state machine and writes an audit log 159ms
+   ✓ F-04 Admin Order Status Management > AC-F04-01 denies a CUSTOMER from updating an order status 130ms
+   ✓ F-04 Admin Order Status Management > AC-F04-02 rejects an unknown status value with 400 129ms
+   × F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-05 restores multi-item stock atomically when ADMIN cancels a PENDING order 143ms
+     → expected { …(4) } to match object { …(4) }
+   × F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-05 restores multi-item stock atomically when ADMIN cancels a CONFIRMED order 137ms
+     → expected { …(4) } to match object { …(4) }
+   × F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-05 restores multi-item stock atomically when ADMIN cancels a PREPARING order 137ms
+     → expected { …(4) } to match object { …(4) }
+   × F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-05 restores multi-item stock atomically when ADMIN cancels a READY order 135ms
+     → expected { …(4) } to match object { …(4) }
+   ✓ F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-06 rejects ADMIN cancellation from PAID without restoring stock or writing history 133ms
+   ✓ F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-06 rejects ADMIN cancellation from SHIPPED without restoring stock or writing history 129ms
+   ✓ F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-06 rejects ADMIN cancellation from COMPLETED without restoring stock or writing history 131ms
+   ✓ F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-06 rejects ADMIN cancellation from CANCELLED without restoring stock or writing history 129ms
+   × F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-07 prevents double stock restoration on concurrent ADMIN double-cancel 141ms
+     → expected 5 to be 8 // Object.is equality
+   ✓ F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-08 denies customers and unauthenticated callers from cancelling via the admin endpoint 189ms
+ ✓ tests/f01-product-catalog.test.ts (9 tests) 251ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/f02-order-placement.test.ts > F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-13 allows a customer to cancel their own PENDING order and atomically restores multi-item stock
+AssertionError: expected 404 to be 200 // Object.is equality
+- Expected: 200
++ Received: 404
+ ❯ tests/f02-order-placement.test.ts:591:31
+
+ FAIL  tests/f02-order-placement.test.ts > F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-14 rejects customer cancellation when order status is CONFIRMED / PREPARING / READY / PAID / SHIPPED / COMPLETED / CANCELLED (7 cases)
+AssertionError: expected 404 to be 400 // Object.is equality
+- Expected: 400
++ Received: 404
+ ❯ tests/f02-order-placement.test.ts:657:33
+
+ FAIL  tests/f02-order-placement.test.ts > F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-15 returns 404 ORDER_NOT_FOUND for unknown or malformed order IDs
+AssertionError: expected 'NOT_FOUND' to be 'ORDER_NOT_FOUND' // Object.is equality
+ ❯ tests/f02-order-placement.test.ts:684:42
+
+ FAIL  tests/f02-order-placement.test.ts > F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-16 prevents double stock restoration on concurrent customer double-cancel and cross-actor races
+AssertionError: expected [ 404, 404 ] to deeply equal [ 200, 400 ]
+ ❯ tests/f02-order-placement.test.ts:724:79
+
+ FAIL  tests/f02-order-placement.test.ts > F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-17 rolls back order status and stock restoration when history write fails
+AssertionError: expected 404 to be 500 // Object.is equality
+ ❯ tests/f02-order-placement.test.ts:825:31
+
+ FAIL  tests/f02-order-placement.test.ts > F-02 Customer Order Placement > CR #25 Customer Self-Cancellation & Atomic Stock Restoration > STS-F02-18 enforces authentication, ownership, and role boundaries on customer cancellation
+AssertionError: expected 404 to be 403 // Object.is equality
+ ❯ tests/f02-order-placement.test.ts:875:44
+
+ FAIL  tests/f04-admin-order-status.test.ts > F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-05 restores multi-item stock atomically when ADMIN cancels a PENDING / CONFIRMED / PREPARING / READY order (4 cases)
+AssertionError: expected { orderId, previousStatus, currentStatus, updatedAt } to match object { ..., stockRestored: true }
+ ❯ tests/f04-admin-order-status.test.ts:280:36
+
+ FAIL  tests/f04-admin-order-status.test.ts > F-04 Admin Order Status Management > CR #25 Admin Cancellation Atomic Stock Restoration > STS-F04-07 prevents double stock restoration on concurrent ADMIN double-cancel
+AssertionError: expected 5 to be 8 // Object.is equality (stock remained unrestored at 5)
+ ❯ tests/f04-admin-order-status.test.ts:389:42
+
+ FAIL  tests/f05-auth-rbac.test.ts > F-05 Role-Based Access Control & Auth > STS-F05-13 enforces the full role and ownership access matrix across order cancellation endpoints
+AssertionError: expected 404 to be 403 // Object.is equality
+ ❯ tests/f05-auth-rbac.test.ts:571:36
+
+ Test Files  3 failed | 2 passed (5)
+      Tests  18 failed | 81 passed (99)
+   Start at  23:26:57
+   Duration  16.99s
