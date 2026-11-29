@@ -1,6 +1,6 @@
 # Lab 6 — Focused Regression Evidence / หลักฐาน regression
 
-These focused tests were added for Issues #23 and #24. Test fixtures use mocked Prisma calls and ephemeral runtime-only values; no database, account passwords, cookies, JWTs or cloud secrets are persisted. The recorded RED run was a temporary simulation of the defective behavior and all source files were restored before the GREEN run.
+These focused tests were added for Issues #23 and #24. Test fixtures use mocked Prisma calls and ephemeral runtime-only values; no database, account passwords, cookies, JWTs or cloud secrets are persisted. RED was executed against actual unpatched source in a temporary worktree at baseline commit `113a72a27dbf076f2007105cd5216a8d587c7b88`; the baseline-adapted assertions read that worktree's real source. GREEN was run against the current regression suite.
 
 ## Test inventory
 
@@ -12,30 +12,32 @@ These focused tests were added for Issues #23 and #24. Test fixtures use mocked 
 | `REG-24-ME-01` | Same file — `returns the authenticated user identity and role from the access_token cookie` | Valid ephemeral JWT cookie returns 200 identity/role, omits passwordHash, and requests only safe selected fields. |
 | `REG-24-ME-02` | Same file — `denies a missing access_token with UNAUTHENTICATED` | Missing cookie is rejected as 401 `UNAUTHENTICATED`; no account lookup occurs. |
 
-## RED — simulated pre-fix behavior
+## RED — actual baseline source at `113a72a`
 
-Command: `npx vitest run --config server/vitest.lab6.config.ts`  
-Simulation: the confirmation parser was temporarily limited to `result.orderId`; seed user upsert temporarily used `update: {}`; `/me` route was temporarily unavailable. These edits existed only in the worktree during this run and were immediately reverted to the fixed implementation.
+Command: `./node_modules/.bin/vitest.cmd run --config docs/lab6/_baseline.vitest.config.ts`
+The harness is adapted to the baseline source shape: `REG-23-01` evaluates the ID expression extracted from baseline `client/app/order/page.tsx` against an API response containing `data.id`; `REG-24-SEED-01` imports and executes the baseline seed script with mocked Prisma/bcrypt calls; `REG-24-ME-01` inspects baseline `authRoutes` for `/me`. It is a local baseline-source regression run, not a Cloud Run test and not a claim that the current test file compiled unchanged at that older commit.
 
 ```text
-RUN  v3.2.7
-❯ server/tests/lab6-regressions.test.tsx (5 tests | 5 failed)
-  × REG-23-01 — Order was created, but the response did not include an order ID.
-  × REG-23-02 — Order was created, but the response did not include an order ID.
-  × REG-24-SEED-01 — expected {} to deeply equal { name: 'Demo Customer B', … }
-  × REG-24-ME-01 — GET /me route not found
-  × REG-24-ME-02 — GET /me route not found
+RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
+stdout | docs/lab6/_wt-113a72a/server/tests/baseline-regressions.test.ts > Authentic baseline 113a72a regression assertions > REG-24-SEED-01 refreshes existing Customer B passwordHash/name/role
+Ensured 7 menu items and 3 account(s).
+
+❯ docs/lab6/_wt-113a72a/server/tests/baseline-regressions.test.ts (3 tests | 3 failed)
+× REG-23-01 maps server data.id to the order confirmation ID → expected undefined to be '9ccac378-f23f-473b-95dd-dc1e50c9308f'
+× REG-24-SEED-01 refreshes existing Customer B passwordHash/name/role → expected {} to deeply equal { name: 'Demo Customer B', …(2) }
+× REG-24-ME-01 exposes the session profile route → expected undefined to be defined
+
 Test Files  1 failed (1)
-Tests       5 failed (5)
-Exit code   1
+Tests      3 failed (3)
+Exit code  1
 ```
 
-This RED run demonstrates that the assertions detect the issue behaviors. It is a simulated baseline in the focused regression harness, not a run against a live Cloud Run service.
+This RED run demonstrates that focused assertions detect the issue behaviors in the actual baseline source. It does not test a live Cloud Run service.
 
 ## GREEN — fixed implementation
 
-Command: `npx vitest run --config server/vitest.lab6.config.ts`  
-Commit under test: `40b8632e558bb8a1d517049a2a8677cc5ac879da`.  
+Command: `npx vitest run --config server/vitest.lab6.config.ts`
+Commit under test: `40b8632e558bb8a1d517049a2a8677cc5ac879da`.
 Additional commands: `npm run typecheck`; `npm --prefix server run build`.
 
 ```text

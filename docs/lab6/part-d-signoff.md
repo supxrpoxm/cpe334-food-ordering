@@ -14,11 +14,12 @@
 | Part A | Product handoff, version/environment, five executable cases | `lab-6-uat-pack.md` |
 | Part B | TH-048 independent UAT of TH-040 (five cases, clean-URL retest) | EVID-B-00–05, EVID-B-03-api, EVID-B-04-api, EVID-B-04-retest |
 | Part C | Outbound #48 and inbound #23/#24 triage | Issue records and retest notes |
-| Part D | Regression RED/GREEN, code/release traceability, contributions and sign-off | `regression-evidence.md`, CI/deploy run 46121352266 |
-| Appendix A | Concise issue-linked contract clauses | F-02 order confirmation; F-05 seed/auth/RBAC |
-| Appendix B | UAT screenshots | `docs/evidence/part-b/` |
+| Part D | Regression RED/GREEN, code/release traceability, contributions and sign-off | `regression-evidence.md`; Technical Appendix §§1–5 |
+| Appendix A | Focused regression inventory and GREEN outputs | `regression-evidence.md` |
+| Appendix B | Baseline RED, full test source, focused fix diff, deployment and smoke-check records | `technical-appendix.md` |
+| UAT evidence | TH-048 screenshots and partner retest/acceptance screenshots | `docs/evidence/part-b/` including EVID-C-02/03 |
 
-The final PDF's contents page contains page numbers for each major section and evidence ID.
+The final PDF's four-column contents page contains recalculated page ranges for each major section and evidence group.
 
 ## 1. Part A — Product and release handoff / ผลิตภัณฑ์และรุ่น
 
@@ -41,7 +42,14 @@ The final PDF's contents page contains page numbers for each major section and e
 
 ### Version chain
 
-`113a72a` baseline → `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95` fixes #23/#24 → `09c173b6bd4b5c78af74ef83c828a81c828bb55` corrected deployed source → regression tests `40b8632e558bb8a1d517049a2a8677cc5ac879da` → revision `food-ordering-00013-7xn` (100% traffic, digest above). Deployment and partner retest evidence are scoped to revision 00013. The regression report explicitly distinguishes local test evidence from cloud CI evidence.
+| Milestone | Commit / revision | Significance and evidence scope |
+|---|---|---|
+| Sprint 1 baseline | `113a72a27dbf076f2007105cd5216a8d587c7b88` / `food-ordering-00011-w6r` | Pre-fix source; baseline regression harness produced RED failures (Technical Appendix §1). |
+| Fixes #23 and #24 | `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95` | Order confirmation ID/detail flow, auth identity/header, and seed upsert fixes. |
+| Corrected release | `09c173b6bd4b5c78af74ef83c828a81c828bb55` / `food-ordering-00013-7xn` | Deployed `main`; reported 100% traffic; Deploy run `46121352266`; partner acceptance and retests refer to this release. |
+| Regression-evidence commit | `40b8632e558bb8a1d517049a2a8677cc5ac879da` | Adds focused regression tests and refactors client confirmation into helper/component code. This commit follows the accepted release; TH-040 retest evidence does not establish that this later commit was deployed or independently retested. |
+
+The release identity and partner acceptance remain scoped to `09c173b` / `food-ordering-00013-7xn`; the later test commit is not represented as part of that deployed revision.
 
 ## 2. Part B — Independent UAT of partner product / ทดสอบผลิตภัณฑ์ทีมคู่
 
@@ -53,7 +61,7 @@ TH-048 (ภานุวัฒน์) executed UAT-01, UAT-02, UAT-04 and the UAT
 | PASS | 5 |
 | FAIL | 0 |
 | BLOCKED | 0 |
-| Decision recorded by TH-048 | **Accepted** |
+| Decision recorded by TH-048 | **Accepted · 27 Nov 2026, 22:05 GMT+7** |
 
 UAT-04 initially recorded `NOT_FOUND` at 16:38 because Markdown link text was pasted after the URL (Issue #48). Fresh Incognito retest of the clean URL at 22:00 returned `UNAUTHENTICATED` as required. The partner closed #48 as not-defect. Full case results and evidence links are in `part-b-execution.md`.
 
@@ -77,10 +85,10 @@ Added focused Vitest regression coverage for the two reported defects. Tests moc
 
 | Defect | Regression coverage | RED meaning | GREEN result |
 |---|---|---|---|
-| #23 | `REG-23-01`, `REG-23-02` — ID extraction, status, total, detail redirect | Simulated pre-fix reader only checked `orderId`; a `data.id` UUID failed the assertions. | Both tests pass: UUID, `PENDING`, server total, and `/orders/{id}` are verified. |
-| #24 | `REG-24-SEED-01`, `REG-24-ME-01`, `REG-24-ME-02` — upsert updates existing fields and authenticated/unauthenticated `/me` | Simulated pre-fix `update: {}` and missing `/me` route fail their assertions. | All three pass: seed update fields, cookie-authenticated identity/role, and 401 `UNAUTHENTICATED`. |
+| #23 | `REG-23-01`, `REG-23-02` — ID extraction, status, total, detail redirect | Actual baseline source at `113a72a` evaluated the `result.orderId` expression to `undefined` for an API response containing `data.id`. | Both current regression tests pass: UUID, `PENDING`, server total, and `/orders/{id}` are verified. |
+| #24 | `REG-24-SEED-01`, `REG-24-ME-01`, `REG-24-ME-02` — upsert updates existing fields and authenticated/unauthenticated `/me` | Actual baseline seed upsert had `update: {}` and `/me` route was absent; baseline assertions failed. | All three current tests pass: seed update fields, cookie-authenticated identity/role, and 401 `UNAUTHENTICATED`. |
 
-**GREEN command:** `npx vitest run --config server/vitest.lab6.config.ts` — 1 file passed, 5 tests passed. `npm run typecheck` and `npm --prefix server run build` passed. Client Next build compiled and passed type validation; Windows standalone packaging encountered an `EPERM` filesystem error in the earlier run (recorded as a limitation if it recurs). Full root Vitest suite was not claimed as run because its pretest needs Docker/PostgreSQL. GitHub Actions `Deploy demo` run `46121352266` and partner smoke/retest provide deployment evidence; preserve the workflow link/output in the appendix.
+**GREEN command:** `npx vitest run --config server/vitest.lab6.config.ts` — 1 file passed, 5 tests passed. `npm run typecheck` and `npm --prefix server run build` passed. Client Next build compiled and passed type validation; Windows standalone packaging encountered an `EPERM` filesystem error. Full root Vitest suite was not claimed as run because its pretest needs Docker/PostgreSQL. See [Technical Appendix §4 — Supplied deployment record](technical-appendix.md#4-deployment-and-smoke-check-record) and [§5 — Local live-smoke attempt](technical-appendix.md#5-live-smoke-attempt-from-this-workspace) for the deployment record and exact smoke-check output.
 
 ## 5. Contributions, AI use, limitations / การมีส่วนร่วมและข้อจำกัด
 
@@ -102,7 +110,7 @@ Added focused Vitest regression coverage for the two reported defects. Tests moc
 | Independent partner decision | **Accepted** — TH-040 reported UAT-01–UAT-05 PASS and closed Issues #23/#24 after retest. |
 | Accepted release | Commit `09c173b6bd4b5c78af74ef83c828a81c828bb55`, revision `food-ordering-00013-7xn`, image digest recorded in §1. |
 | Critical/Major defects open | `0` reported after partner retest. |
-| Product-team approver | TH-048 FoodOrderingTeam — signatures: ____________________ / ____________________ · Date: __________ |
-| Independent UAT partner approver | TH-040 Pun&Ice — signatures: ____________________ / ____________________ · Date: __________ |
+| Product-team approver | TH-048 FoodOrderingTeam — นายภานุวัฒน์ บุญศักดิ์ (67070501034) / นายรัตนนันทร์ สิริพลวัฒน์ (67070501038) · Date: 28 Nov 2026 |
+| Independent UAT partner approver | TH-040 Pun&Ice — นายกฤตเมธ นิยมธรรม (67070501053) / นายวชิรวิทย์ พจน์จำเนียร (67070505206) (Recorded via GitHub Issues #23 & #24) · Date: 28 Nov 2026 |
 
 **Release readiness conclusion:** The supplied partner retest record supports acceptance of the identified Sprint 1 release with the minor UI limitation disclosed above. Keep this approval tied to the release identity in §1; any later deployed revision requires its own smoke/retest evidence.

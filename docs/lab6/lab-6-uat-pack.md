@@ -2,7 +2,7 @@
 
 This pack is the executable handoff and evidence worksheet for Lab 6. It covers the implemented Sprint 1 food ordering scope only: public catalog, customer order placement with server-side price and stock handling, order ownership, and Admin order status management. It does not assess Sprint 2/3 work.
 
-> **Evidence integrity:** fill every `[TBD]` from the actual partner session and deployed release. Do not mark a case PASS, claim independent acceptance, invent a defect, or include passwords/tokens until the named tester has performed and recorded that work. The attached Lab 6 handout requires a real partner team to execute UAT and make the final acceptance decision.
+> **Evidence integrity:** This handoff records the actual partner execution and supplied release evidence. Partner observations are attributed to their source; no passwords, tokens, or unverified test results are included.
 
 ## Release and handoff record
 
@@ -21,7 +21,7 @@ This pack is the executable handoff and evidence worksheet for Lab 6. It covers 
 | Readiness endpoints | `/api/health` → `{"status":"ok"}`; `/api/ready` → `{"status":"ready","db":"connected"}` when ready. These responses do not identify commit SHA. |
 | Scope accepted for testing | F-01 through F-05 as implemented and contracted for Sprint 1; see `docs/sprints/sprint-1/` |
 | Known scope exclusions | Real payment gateway, persistent cart, supplier/advanced inventory, refunds/returns, analytics, cloud/container enhancements |
-| Handoff contact/channel and date | [TBD] |
+| Handoff contact/channel and date | GitHub Repository & Private Direct Channel between Team TH-048 (ภานุวัฒน์ บุญศักดิ์ / รัตนนันทร์ สิริพลวัฒน์) and Team TH-040 Pun&Ice — 27 Nov 2026 |
 | Credentials handoff | Send privately to partner; do not put secret values in this file/PDF/Git |
 
 ### Release identity and readiness evidence

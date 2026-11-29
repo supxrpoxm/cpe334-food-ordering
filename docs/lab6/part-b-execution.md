@@ -24,7 +24,7 @@
 | Pre-test `/api/health` observed output | `{"commitSha":"b56826459da848342028a5b93e885f9cceaa3dcd"}` |
 | Pre-test check timestamp (ICT, UTC+7) | `27 Nov 2026, 14:48 GMT+7` |
 | Version gate decision | **MATCH** — observed `commitSha` matched the expected release baseline |
-| Browser / device used | `Not recorded in the supplied execution evidence` |
+| Browser / device used | Windows 11 Laptop — Google Chrome & Microsoft Edge (Incognito / InPrivate Mode) |
 
 **Entry gate / เงื่อนไขก่อนเริ่ม:** Open the deployed application's `/api/health` endpoint and compare the observed `commitSha` with the expected value above. Continue only if it matches. Record the exact response and time in `EVID-B-00`. If the value differs or cannot be verified, stop and contact the Product Team; do not mark any case PASS.
 
@@ -219,8 +219,8 @@ Record one finding per issue in the partner repository if observed. Do not creat
 - Cases BLOCKED and reason: `0`
 - Tested release (`commitSha`) and revision: `b56826459da848342028a5b93e885f9cceaa3dcd` / `sbdec8d5b-00007-ld2`
 - Open findings / limitations: None recorded; Issue #48 was closed as not-defect after clean-URL retest.
-- Testers and decision timestamp (ICT): `ภานุวัฒน์ and รัตนนันทร์ (TH-048) / 27 Nov 2026, 16:48 GMT+7`
-- Evidence included in final PDF: `[TO BE FILLED — confirm all nine screenshots listed in the Part B checklist below are included and legible]`
+- Testers and decision timestamp (ICT): `ภานุวัฒน์ and รัตนนันทร์ (TH-048) / 27 Nov 2026, 22:05 GMT+7`
+- Evidence included in final PDF: Confirmed — all nine screenshots (`EVID-B-00`, `EVID-B-01`, `EVID-B-02`, `EVID-B-03`, `EVID-B-03-api`, `EVID-B-04`, `EVID-B-04-api`, `EVID-B-04-retest`, `EVID-B-05`) are embedded in Part B, pp. 7–17 of the final PDF.
 
 > Final acceptance is the independent UAT Team's decision. Do not mark the report accepted while required cases remain blocked or while the release/version gate is unresolved.
 

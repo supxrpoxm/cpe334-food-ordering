@@ -19,6 +19,16 @@
 
 ## 2. Inbound findings from TH-040 about Good Table
 
+### Triage Findings Table / ตารางคัดแยกข้อค้นพบ
+
+| Issue ID | Linked Case / AC | Reporter / Owner | Reproduction Steps | Severity & User Impact | Disposition | Fix Status & Resolution |
+|---|---|---|---|---|---|---|
+| #23 | UAT-01 Step 4; F-02 | Reporter: TH-040 Pun&Ice; Owner: TH-048 FoodOrderingTeam — ภานุวัฒน์ บุญศักดิ์ | 1. Sign in as Customer. 2. Place an order. 3. Observe confirmation ID and navigation. | Minor — customer saw “Order number undefined” and lacked a direct confirmation redirect. | Accepted defect | Closed — fixed in `ab3e0cc`; partner PASS on `09c173b` / `food-ordering-00013-7xn`. |
+| #24 | UAT-03 Steps 1–4, UAT-05 Steps 1–5; F-05 | Reporter: TH-040 Pun&Ice; Owner: TH-048 FoodOrderingTeam — ภานุวัฒน์ บุญศักดิ์ | 1. Re-run seed for existing users. 2. Sign in and check identity/role header. 3. Check session and role-protected routes. | Major — stale seeded credentials and missing live identity state blocked authentication and UAT-03/UAT-05 checks. | Accepted defect | Closed — seed upsert and auth/header fixes in `ab3e0cc`; partner PASS on `09c173b` / `food-ordering-00013-7xn`. |
+| `/order` helper text | Partner UAT observation; F-02 UI | Reporter: TH-040 Pun&Ice; Owner: TH-048 FoodOrderingTeam | Sign in as Customer and open `/order`. | Non-blocking — signed-in customer still sees “You'll need to sign in before placing your order.” Checkout itself succeeded. | Accepted minor UI limitation | Open/documented limitation; no release-blocking effect in partner acceptance. |
+
+The issue bodies and comments at GitHub could not be fetched from this execution environment. The quotations below are verbatim transcriptions of the readable partner comments in supplied screenshots `EVID-C-02.png` and `EVID-C-03.png`; they are not represented as complete issue threads. No missing issue body or response is reconstructed from memory.
+
 ### Issue #23 — Order confirmation ID and redirect (**Minor defect**)
 
 - **Issue:** [cpe334-food-ordering #23](https://github.com/supxrpoxm/cpe334-food-ordering/issues/23)
@@ -44,3 +54,48 @@
 - Outbound: one finding, #48, **not-defect**, clean-URL retest PASS, closed by TH-040.
 - Inbound: #23 **Minor** and #24 **Major** defects fixed in `ab3e0cc1990d1bb4bfdd841fabbd9d3cfab84e95`, deployed in the corrected release, independently retested PASS and closed.
 - The partner accepted the tested release with the documented non-blocking helper-text limitation recorded in Part D.
+
+## 4. Partner issue records and acceptance comments / บันทึกข้อความจากภาพหลักฐาน
+
+### Issue #23 — partner retest comment (verbatim transcription)
+
+Source: supplied screenshot `EVID-C-02.png` (GitHub comment by `Khawpun124`). The screenshot shows:
+
+> ทีม UAT (TH-040 Pun&Ice) retest UAT-01 ครบทุกขั้นแล้ว ผลคือ PASS ครับ
+>
+> - เวอร์ชันที่ทดสอบ: `main` — `09c173b` / Cloud Run revision `food-ordering-00013-7xn` (deploy run `46121352266`) commit นี้ต่างจาก fix `ab3e0cc` แค่ไฟล์ docs/** จึงเป็นโค้ดชุดเดียวกันกับที่แก้ ในคอมเมนต์ด้านล่างของ revision ยังเป็น placeholder อยู่ ทีมเราจึงอ่านชื่อ revision จาก log ของ deploy run เอง
+> - เวลา / ผู้ทดสอบ: 28 Nov 2026 ประมาณ 16:40–16:55 (GMT+7) / กฤตเมธ (Edge InPrivate)
+> - ขั้น 1–2: Guest เปิด `/products` ได้ Grilled Chicken ฿89.00 In stock, Crispy Tofu Out of stock / Unavailable
+> - ขั้น 3: กดสั่งตอนยังไม่ login แล้ว redirect ไปหน้า login ไม่มีออเดอร์เกิดขึ้น
+> - ขั้น 4: `customer-b@example.com` สั่ง Grilled Chicken × 2 แล้ว redirect ไป `/orders/9ccac378-f23f-473b-95dd-dc1e50c9308f` แสดง Order ID, PENDING, ฿178.00
+> - ขั้น 5: สต็อก Grilled Chicken 9 → 7
+>
+> ข้อสังเกตเล็กน้อย (ไม่ถือเป็น defect): หน้า `/order` ยังแสดง “You'll need to sign in before placing your order.” ทั้งที่ login อยู่แล้ว
+>
+> ปิด Issue นี้ครับ
+
+![EVID-C-02 — TH-040 UAT-01 retest comment](../evidence/part-b/EVID-C-02.png)
+
+### Issue #24 — partner acceptance comment (verbatim transcription)
+
+Source: supplied screenshot `EVID-C-03.png` (GitHub comment by `Khawpun124`). The screenshot shows:
+
+> คำตัดสิน UAT Sprint 1: Accepted
+>
+> - Product Team: TH-048 FoodOrderingTeam (Good Table)
+> - Release ที่ตรวจรับ: main `09c173b` / Cloud Run `food-ordering-00013-7xn` (โค้ดเดียวกับ fix `ab3e0cc`); `/api/health` ไม่บอก commit จึงอ้างอิงจาก deploy run `46121352266`)
+> - ผู้ทดสอบอิสระ: กฤตเมธ นิยมธรรม (67070501053), วชิรวิทย์ พจน์จำเนียร (67070505206) — TH-040 Pun&Ice
+> - วันที่: 27–28 Nov 2026
+>
+> | Case | ผล | หมายเหตุ |
+> | UAT-01 | PASS | รอบแรก (`113a72a`) FAIL จาก #23 (Minor); retest บน `09c173b` ผ่าน |
+> | UAT-02 | PASS | ทดสอบบน `113a72a`; ระหว่าง `113a72a → 09c173b` ไม่มีการแก้ route หรือ service ฝั่ง server ที่เกี่ยวกับออเดอร์และสต็อก แต่ `client/app/order/page.tsx` ถูกแก้ จึงตรวจซ้ำ UI บน `09c173b` (28 Nov): ใส่ Grilled Chicken 8 ตอนเหลือ 7 แล้วเบราว์เซอร์บล็อกด้วย “Value must be less than or equal to 7.” และไม่ส่งออเดอร์ |
+> | UAT-03 | PASS | รอบแรก BLOCKED จาก #24 (Major); retest บน `09c173b` ผ่าน |
+> | UAT-04 | PASS | ทดสอบบน `113a72a`; การตรวจราคาและจำนวนอยู่ที่ฝั่ง server ซึ่งไม่ถูกแก้ระหว่างสอง release |
+> | UAT-05 | PASS | รอบแรก BLOCKED จาก #24; ทดสอบบน `09c173b` ผ่าน |
+>
+> Finding ที่รายงาน: #23 (Minor) และ #24 (Major) แก้แล้ว ทีมเรา retest และปิดเองแล้ว ไม่มี defect ค้าง และไม่มีเคส BLOCKED
+
+![EVID-C-03 — TH-040 UAT Sprint 1 acceptance](../evidence/part-b/EVID-C-03.png)
+
+The readable body/response text for Issue #48 and the original report/fix comments for #23/#24 are not present in the supplied screenshots and GitHub API access was unavailable. Their dated disposition, technical details, and links above are retained as sourced case records; no fabricated verbatim quotation is supplied for those missing messages.
