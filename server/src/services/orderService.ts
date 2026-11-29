@@ -1,7 +1,49 @@
-import { OrderStatus, Prisma } from '@prisma/client';
+import { OrderStatus, Prisma, Role } from '@prisma/client';
 import { ApiError, validationError } from '../lib/errors';
 import { hasOwn, isPlainObject, isUuid } from '../lib/http';
 import { prisma } from '../lib/prisma';
+
+export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  [OrderStatus.PENDING]: [
+    OrderStatus.CONFIRMED,
+    OrderStatus.CANCELLED,
+    OrderStatus.PAID,
+  ],
+  [OrderStatus.CONFIRMED]: [
+    OrderStatus.PREPARING,
+    OrderStatus.CANCELLED,
+  ],
+  [OrderStatus.PREPARING]: [
+    OrderStatus.READY,
+    OrderStatus.CANCELLED,
+  ],
+  [OrderStatus.READY]: [
+    OrderStatus.COMPLETED,
+    OrderStatus.CANCELLED,
+  ],
+  [OrderStatus.PAID]: [OrderStatus.SHIPPED],
+  [OrderStatus.SHIPPED]: [OrderStatus.COMPLETED],
+  [OrderStatus.COMPLETED]: [],
+  [OrderStatus.CANCELLED]: [],
+};
+
+export function isOrderStatus(value: string): value is OrderStatus {
+  return (Object.values(OrderStatus) as string[]).includes(value);
+}
+
+export type RestoredStockItem = {
+  productId: string;
+  quantity: number;
+};
+
+export type OrderTransitionResult = {
+  orderId: string;
+  previousStatus: OrderStatus;
+  currentStatus: OrderStatus;
+  updatedAt: string;
+  stockRestored?: true;
+  restoredItems?: RestoredStockItem[];
+};
 
 export type CreateOrderItemInput = {
   productId: string;
@@ -274,4 +316,187 @@ export async function createOrderWithStockAndPricing(
       'Failed to create order',
     );
   }
+}
+
+type TransitionOrderInput = {
+  orderId: string;
+  actorUserId: string;
+  actorRole: Role;
+  nextStatus: OrderStatus;
+};
+
+async function transitionOrderStatusAtomic(
+  input: TransitionOrderInput,
+): Promise<OrderTransitionResult> {
+  const { orderId, actorUserId, actorRole, nextStatus } = input;
+
+  if (!isUuid(orderId)) {
+    throw new ApiError(404, 'ORDER_NOT_FOUND', 'Order was not found');
+  }
+
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        const order = await tx.order.findUnique({
+          where: { id: orderId },
+          include: {
+            items: {
+              select: {
+                productId: true,
+                quantity: true,
+              },
+            },
+          },
+        });
+
+        if (!order) {
+          throw new ApiError(404, 'ORDER_NOT_FOUND', 'Order was not found');
+        }
+
+        if (actorRole === Role.CUSTOMER) {
+          if (order.userId !== actorUserId) {
+            throw new ApiError(
+              403,
+              'FORBIDDEN_RESOURCE',
+              'You do not have access to this order',
+            );
+          }
+
+          if (
+            order.status !== OrderStatus.PENDING ||
+            nextStatus !== OrderStatus.CANCELLED
+          ) {
+            throw new ApiError(
+              400,
+              'INVALID_STATUS_TRANSITION',
+              `Cannot cancel order in status ${order.status}; customers may only cancel PENDING orders`,
+            );
+          }
+        } else {
+          const allowed = ALLOWED_TRANSITIONS[order.status];
+
+          if (!allowed.includes(nextStatus)) {
+            throw new ApiError(
+              400,
+              'INVALID_STATUS_TRANSITION',
+              `Cannot change order status from ${order.status} to ${nextStatus}`,
+            );
+          }
+        }
+
+        const updated = await tx.order.updateMany({
+          where: {
+            id: order.id,
+            status: order.status,
+          },
+          data: {
+            status: nextStatus,
+            updatedAt: new Date(),
+          },
+        });
+
+        if (updated.count !== 1) {
+          throw new ApiError(
+            400,
+            'INVALID_STATUS_TRANSITION',
+            `Cannot change order status from ${order.status} to ${nextStatus}`,
+          );
+        }
+
+        let restoredItems: RestoredStockItem[] | undefined;
+
+        if (nextStatus === OrderStatus.CANCELLED) {
+          // Restore stock in deterministic productId order to avoid deadlocks
+          // with concurrent order placement transactions.
+          const restoreOrder = [...order.items].sort((left, right) =>
+            left.productId.localeCompare(right.productId),
+          );
+
+          for (const item of restoreOrder) {
+            await tx.product.update({
+              where: { id: item.productId },
+              data: {
+                stockQuantity: { increment: item.quantity },
+              },
+            });
+          }
+
+          restoredItems = restoreOrder.map((item) => ({
+            productId: item.productId,
+            quantity: item.quantity,
+          }));
+        }
+
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: order.id,
+            previousStatus: order.status,
+            newStatus: nextStatus,
+            changedById: actorUserId,
+          },
+        });
+
+        const updatedOrder = await tx.order.findUniqueOrThrow({
+          where: { id: order.id },
+          select: {
+            id: true,
+            status: true,
+            updatedAt: true,
+          },
+        });
+
+        return {
+          orderId: updatedOrder.id,
+          previousStatus: order.status,
+          currentStatus: updatedOrder.status,
+          updatedAt: updatedOrder.updatedAt.toISOString(),
+          ...(nextStatus === OrderStatus.CANCELLED
+            ? {
+                stockRestored: true as const,
+                restoredItems: restoredItems ?? [],
+              }
+            : {}),
+        };
+      },
+      {
+        maxWait: 10_000,
+        timeout: 20_000,
+      },
+    );
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+
+    throw new ApiError(
+      500,
+      'INTERNAL_ERROR',
+      'Failed to update order status',
+    );
+  }
+}
+
+export async function cancelOrderForCustomer(input: {
+  orderId: string;
+  userId: string;
+}): Promise<OrderTransitionResult> {
+  return transitionOrderStatusAtomic({
+    orderId: input.orderId,
+    actorUserId: input.userId,
+    actorRole: Role.CUSTOMER,
+    nextStatus: OrderStatus.CANCELLED,
+  });
+}
+
+export async function transitionOrderStatusByAdmin(input: {
+  orderId: string;
+  adminUserId: string;
+  nextStatus: OrderStatus;
+}): Promise<OrderTransitionResult> {
+  return transitionOrderStatusAtomic({
+    orderId: input.orderId,
+    actorUserId: input.adminUserId,
+    actorRole: Role.ADMIN,
+    nextStatus: input.nextStatus,
+  });
 }

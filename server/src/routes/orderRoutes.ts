@@ -12,6 +12,7 @@ import { prisma } from '../lib/prisma';
 import { serializeOrder } from '../lib/serializers';
 import { authenticate, authorize } from '../middleware/auth';
 import {
+  cancelOrderForCustomer,
   createOrderWithStockAndPricing,
   type CreateOrderInput,
 } from '../services/orderService';
@@ -123,6 +124,29 @@ router.get(
     res.status(200).json({
       success: true,
       data: serializeOrder(order),
+    });
+  }),
+);
+
+router.patch(
+  '/:id/cancel',
+  authorize(Role.CUSTOMER),
+  asyncHandler(async (req, res) => {
+    const user = req.user;
+
+    if (!user) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'Authentication is required');
+    }
+
+    const orderId = paramString(req.params.id);
+    const result = await cancelOrderForCustomer({
+      orderId,
+      userId: user.userId,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: result,
     });
   }),
 );

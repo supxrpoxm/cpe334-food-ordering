@@ -1,0 +1,584 @@
+diff --git a/client/app/admin/orders/page.tsx b/client/app/admin/orders/page.tsx
+index 048a769..5c2153a 100644
+--- a/client/app/admin/orders/page.tsx
++++ b/client/app/admin/orders/page.tsx
+@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
+ import { api, Order } from '../../api';
+ const transitions: Record<string, string[]> = { PENDING: ['CONFIRMED', 'CANCELLED', 'PAID'], CONFIRMED: ['PREPARING', 'CANCELLED'], PREPARING: ['READY', 'CANCELLED'], READY: ['COMPLETED', 'CANCELLED'], PAID: ['SHIPPED'], SHIPPED: ['COMPLETED'], COMPLETED: [], CANCELLED: [] };
+ const statusColor: Record<string, string> = { PENDING: 'bg-amber-100 text-amber-950', CONFIRMED: 'bg-blue-100 text-blue-950', PREPARING: 'bg-violet-100 text-violet-950', READY: 'bg-cyan-100 text-cyan-950', PAID: 'bg-green-100 text-green-950', SHIPPED: 'bg-indigo-100 text-indigo-950', COMPLETED: 'bg-emerald-100 text-emerald-950', CANCELLED: 'bg-red-100 text-red-950' };
+-export default function AdminOrdersPage() { const [orders, setOrders] = useState<Order[]>([]); const [error, setError] = useState(''); const [loading, setLoading] = useState(true); const [busyId, setBusyId] = useState('');
++export default function AdminOrdersPage() { const [orders, setOrders] = useState<Order[]>([]); const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [loading, setLoading] = useState(true); const [busyId, setBusyId] = useState('');
+  async function reload() { setLoading(true); try { setOrders(await api<Order[]>('/v1/admin/orders')); setError(''); } catch (e) { setError(e instanceof Error ? e.message : 'Unable to load orders.'); } finally { setLoading(false); } }
+  useEffect(() => { void reload(); }, []);
+- async function update(id: string, status: string) { setBusyId(id); setError(''); try { await api(`/v1/admin/orders/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); await reload(); } catch (e) { setError(e instanceof Error ? e.message : 'Unable to update order.'); } finally { setBusyId(''); } }
+- return <><p className="font-bold uppercase tracking-widest text-amber-800">Administration</p><h1 className="mb-3 mt-2 text-4xl font-bold">Order management</h1><p className="mb-8 text-stone-700">Review orders and update their progress.</p>{error && <div role="alert" className="mb-6 rounded-lg border-2 border-red-700 bg-red-50 p-5 text-red-950">{error}{error.toLowerCase().includes('authentication') && <> <a className="font-bold underline" href="/login">Sign in</a></>}</div>}{loading ? <p role="status">Loading orders…</p> : orders.length === 0 ? <p>No orders to display.</p> : <div className="overflow-x-auto rounded-xl border border-stone-300 bg-white shadow-sm"><table className="w-full min-w-[850px] border-collapse text-left"><caption className="sr-only">Customer orders and status management</caption><thead className="bg-stone-100"><tr>{['Order', 'Customer', 'Placed', 'Items', 'Total', 'Status', 'Update status'].map(x => <th key={x} scope="col" className="px-5 py-4 text-base font-bold">{x}</th>)}</tr></thead><tbody className="divide-y divide-stone-200">{orders.map(order => <tr key={order.id}><td className="px-5 py-5 font-mono text-sm">{order.id.slice(0, 8).toUpperCase()}</td><td className="px-5 py-5 text-sm">{order.userId.slice(0, 8)}</td><td className="px-5 py-5">{new Date(order.createdAt).toLocaleString()}</td><td className="px-5 py-5">{order.items.reduce((sum, i) => sum + i.quantity, 0)} items</td><td className="px-5 py-5 font-bold">฿{Number(order.totalAmount).toFixed(2)}</td><td className="px-5 py-5"><span className={`inline-block rounded-full px-3 py-1 text-sm font-bold ${statusColor[order.status] || 'bg-stone-200 text-stone-900'}`}>{order.status}</span></td><td className="px-5 py-5"><label className="sr-only" htmlFor={`status-${order.id}`}>Update status for order {order.id.slice(0, 8)}</label><select id={`status-${order.id}`} disabled={!transitions[order.status]?.length || busyId === order.id} value="" onChange={e => { if (e.target.value) void update(order.id, e.target.value); }} className="min-h-12 rounded-lg border border-stone-500 bg-white px-3"><option value="">{transitions[order.status]?.length ? 'Choose status' : 'No further changes'}</option>{(transitions[order.status] || []).map(status => <option key={status} value={status}>{status}</option>)}</select></td></tr>)}</tbody></table></div>}</>;
++ async function update(id: string, status: string) { setBusyId(id); setError(''); setNotice(''); try { const result = await api<{ currentStatus?: string; stockRestored?: boolean }>(`/v1/admin/orders/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); if (result?.currentStatus === 'CANCELLED' && result?.stockRestored) { setNotice(`Order ${id.slice(0, 8).toUpperCase()} cancelled and reserved item stock was restored.`); } await reload(); } catch (e) { setError(e instanceof Error ? e.message : 'Unable to update order.'); } finally { setBusyId(''); } }
++ return <><p className="font-bold uppercase tracking-widest text-amber-800">Administration</p><h1 className="mb-3 mt-2 text-4xl font-bold">Order management</h1><p className="mb-8 text-stone-700">Review orders and update their progress.</p>{notice && <div role="status" className="mb-6 rounded-lg border-2 border-green-700 bg-green-50 p-5 font-semibold text-green-950">{notice}</div>}{error && <div role="alert" className="mb-6 rounded-lg border-2 border-red-700 bg-red-50 p-5 text-red-950">{error}{error.toLowerCase().includes('authentication') && <> <a className="font-bold underline" href="/login">Sign in</a></>}</div>}{loading ? <p role="status">Loading orders…</p> : orders.length === 0 ? <p>No orders to display.</p> : <div className="overflow-x-auto rounded-xl border border-stone-300 bg-white shadow-sm"><table className="w-full min-w-[850px] border-collapse text-left"><caption className="sr-only">Customer orders and status management</caption><thead className="bg-stone-100"><tr>{['Order', 'Customer', 'Placed', 'Items', 'Total', 'Status', 'Update status'].map(x => <th key={x} scope="col" className="px-5 py-4 text-base font-bold">{x}</th>)}</tr></thead><tbody className="divide-y divide-stone-200">{orders.map(order => <tr key={order.id}><td className="px-5 py-5 font-mono text-sm">{order.id.slice(0, 8).toUpperCase()}</td><td className="px-5 py-5 text-sm">{order.userId.slice(0, 8)}</td><td className="px-5 py-5">{new Date(order.createdAt).toLocaleString()}</td><td className="px-5 py-5">{order.items.reduce((sum, i) => sum + i.quantity, 0)} items</td><td className="px-5 py-5 font-bold">฿{Number(order.totalAmount).toFixed(2)}</td><td className="px-5 py-5"><span className={`inline-block rounded-full px-3 py-1 text-sm font-bold ${statusColor[order.status] || 'bg-stone-200 text-stone-900'}`}>{order.status}</span></td><td className="px-5 py-5"><label className="sr-only" htmlFor={`status-${order.id}`}>Update status for order {order.id.slice(0, 8)}</label><select id={`status-${order.id}`} disabled={!transitions[order.status]?.length || busyId === order.id} value="" onChange={e => { if (e.target.value) void update(order.id, e.target.value); }} className="min-h-12 rounded-lg border border-stone-500 bg-white px-3"><option value="">{transitions[order.status]?.length ? 'Choose status' : 'No further changes'}</option>{(transitions[order.status] || []).map(status => <option key={status} value={status}>{status}</option>)}</select></td></tr>)}</tbody></table></div>}</>;
+ }
+diff --git a/client/app/orders/[id]/page.tsx b/client/app/orders/[id]/page.tsx
+index ce1376a..57f797f 100644
+--- a/client/app/orders/[id]/page.tsx
++++ b/client/app/orders/[id]/page.tsx
+@@ -1,25 +1,99 @@
+ 'use client';
+ 
+ import { useParams } from 'next/navigation';
+-import { useEffect, useState } from 'react';
++import { useCallback, useEffect, useState } from 'react';
+ import { api, Order } from '../../api';
++import type { AuthUser } from '../../auth-state';
+ import { OrderConfirmationSummary } from '../order-confirmation-summary';
+ 
++type CancelOrderResponse = {
++  orderId: string;
++  previousStatus: string;
++  currentStatus: string;
++  stockRestored?: boolean;
++  updatedAt: string;
++};
++
+ export default function OrderConfirmationPage() {
+   const params = useParams<{ id: string }>();
+   const orderId = params.id;
+   const [order, setOrder] = useState<Order | null>(null);
++  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+   const [error, setError] = useState('');
++  const [cancelling, setCancelling] = useState(false);
++  const [cancelMessage, setCancelMessage] = useState('');
++  const [cancelError, setCancelError] = useState('');
+ 
+-  useEffect(() => {
++  const loadOrder = useCallback(async () => {
+     if (!orderId) return;
+-    api<Order>(`/orders/${encodeURIComponent(orderId)}`)
+-      .then(setOrder)
+-      .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Could not load this order.'));
++    try {
++      const loaded = await api<Order>(`/orders/${encodeURIComponent(orderId)}`);
++      setOrder(loaded);
++      setError('');
++    } catch (cause: unknown) {
++      setError(cause instanceof Error ? cause.message : 'Could not load this order.');
++    }
+   }, [orderId]);
+ 
++  useEffect(() => {
++    void loadOrder();
++    fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
++      .then(async (response) => {
++        if (!response.ok) return null;
++        const body = await response.json();
++        return (body.data as AuthUser) ?? null;
++      })
++      .then(setCurrentUser)
++      .catch(() => setCurrentUser(null));
++  }, [loadOrder]);
++
++  async function handleCancel() {
++    if (!order || cancelling) return;
++    setCancelling(true);
++    setCancelMessage('');
++    setCancelError('');
++
++    try {
++      const result = await api<CancelOrderResponse>(
++        `/orders/${encodeURIComponent(order.id)}/cancel`,
++        { method: 'PATCH' },
++      );
++      setOrder((previous) =>
++        previous ? { ...previous, status: result.currentStatus } : previous,
++      );
++      setCancelMessage(
++        result.stockRestored
++          ? 'Order cancelled. Reserved items have been returned to stock.'
++          : 'Order cancelled.',
++      );
++    } catch (cause: unknown) {
++      setCancelError(
++        cause instanceof Error ? cause.message : 'Could not cancel this order.',
++      );
++      void loadOrder();
++    } finally {
++      setCancelling(false);
++    }
++  }
++
+   if (error) return <section className="mx-auto max-w-2xl" role="alert"><h1 className="text-3xl font-bold">Order unavailable</h1><p className="mt-4 text-stone-700">{error}</p></section>;
+   if (!order) return <p role="status">Loading order confirmation…</p>;
+ 
+-  return <OrderConfirmationSummary orderId={order.id} status={order.status} totalAmount={order.totalAmount} />;
++  const canCancel =
++    currentUser?.role === 'CUSTOMER' &&
++    currentUser.id === order.userId &&
++    order.status === 'PENDING';
++
++  return (
++    <OrderConfirmationSummary
++      orderId={order.id}
++      status={order.status}
++      totalAmount={order.totalAmount}
++      canCancel={canCancel}
++      cancelling={cancelling}
++      onCancel={() => void handleCancel()}
++      cancelMessage={cancelMessage}
++      cancelError={cancelError}
++    />
++  );
+ }
+diff --git a/client/app/orders/order-confirmation-summary.tsx b/client/app/orders/order-confirmation-summary.tsx
+index ceee310..040be8e 100644
+--- a/client/app/orders/order-confirmation-summary.tsx
++++ b/client/app/orders/order-confirmation-summary.tsx
+@@ -2,16 +2,49 @@ type OrderConfirmationSummaryProps = {
+   orderId: string;
+   status: string;
+   totalAmount: string;
++  canCancel?: boolean;
++  cancelling?: boolean;
++  onCancel?: () => void;
++  cancelMessage?: string;
++  cancelError?: string;
+ };
+ 
+-export function OrderConfirmationSummary({ orderId, status, totalAmount }: OrderConfirmationSummaryProps) {
+-  return <section className="mx-auto max-w-2xl rounded-2xl border border-green-300 bg-white p-8 shadow-sm sm:p-12">
+-    <p className="font-bold uppercase tracking-widest text-green-800">Order confirmed</p>
+-    <h1 className="mt-2 text-4xl font-bold">Thank you for your order</h1>
++export function OrderConfirmationSummary({
++  orderId,
++  status,
++  totalAmount,
++  canCancel = false,
++  cancelling = false,
++  onCancel,
++  cancelMessage,
++  cancelError,
++}: OrderConfirmationSummaryProps) {
++  const isCancelled = status === 'CANCELLED';
++
++  return <section className={`mx-auto max-w-2xl rounded-2xl border bg-white p-8 shadow-sm sm:p-12 ${isCancelled ? 'border-red-300' : 'border-green-300'}`}>
++    <p className={`font-bold uppercase tracking-widest ${isCancelled ? 'text-red-800' : 'text-green-800'}`}>
++      {isCancelled ? 'Order cancelled' : 'Order confirmed'}
++    </p>
++    <h1 className="mt-2 text-4xl font-bold">
++      {isCancelled ? 'Your order has been cancelled' : 'Thank you for your order'}
++    </h1>
++    {cancelMessage && <div role="status" className="mt-6 rounded-lg border-2 border-green-700 bg-green-50 p-4 font-semibold text-green-950">{cancelMessage}</div>}
++    {cancelError && <div role="alert" className="mt-6 rounded-lg border-2 border-red-700 bg-red-50 p-4 font-semibold text-red-950">{cancelError}</div>}
+     <dl className="mt-8 space-y-5 text-lg">
+       <div><dt className="font-semibold text-stone-600">Order ID</dt><dd className="mt-1 break-all font-mono" data-testid="order-id">{orderId}</dd></div>
+-      <div><dt className="font-semibold text-stone-600">Status</dt><dd className="mt-1 font-bold">{status}</dd></div>
++      <div><dt className="font-semibold text-stone-600">Status</dt><dd className="mt-1 font-bold" data-testid="order-status">{status}</dd></div>
+       <div><dt className="font-semibold text-stone-600">Total</dt><dd className="mt-1 text-2xl font-bold">฿{Number(totalAmount).toFixed(2)}</dd></div>
+     </dl>
++    {canCancel && onCancel && <div className="mt-8 border-t border-stone-200 pt-6">
++      <button
++        type="button"
++        disabled={cancelling}
++        onClick={onCancel}
++        className="min-h-12 rounded-lg border-2 border-red-700 bg-red-700 px-6 font-bold text-white hover:bg-red-800 disabled:opacity-60"
++      >
++        {cancelling ? 'Cancelling order…' : 'Cancel order'}
++      </button>
++      <p className="mt-3 text-sm text-stone-600">Pending orders can be cancelled before kitchen confirmation. Reserved items will be returned to stock.</p>
++    </div>}
+   </section>;
+ }
+diff --git a/server/src/routes/adminOrderRoutes.ts b/server/src/routes/adminOrderRoutes.ts
+index d347f15..8a874ae 100644
+--- a/server/src/routes/adminOrderRoutes.ts
++++ b/server/src/routes/adminOrderRoutes.ts
+@@ -4,43 +4,18 @@ import { ApiError, validationError } from '../lib/errors';
+ import {
+   asyncHandler,
+   isPlainObject,
+-  isUuid,
+   paramString,
+ } from '../lib/http';
+ import { prisma } from '../lib/prisma';
+ import { serializeOrder } from '../lib/serializers';
+ import { authenticate, authorize } from '../middleware/auth';
++import {
++  isOrderStatus,
++  transitionOrderStatusByAdmin,
++} from '../services/orderService';
+ 
+ const router = Router();
+ 
+-const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+-  [OrderStatus.PENDING]: [
+-    OrderStatus.CONFIRMED,
+-    OrderStatus.CANCELLED,
+-    OrderStatus.PAID,
+-  ],
+-  [OrderStatus.CONFIRMED]: [
+-    OrderStatus.PREPARING,
+-    OrderStatus.CANCELLED,
+-  ],
+-  [OrderStatus.PREPARING]: [
+-    OrderStatus.READY,
+-    OrderStatus.CANCELLED,
+-  ],
+-  [OrderStatus.READY]: [
+-    OrderStatus.COMPLETED,
+-    OrderStatus.CANCELLED,
+-  ],
+-  [OrderStatus.PAID]: [OrderStatus.SHIPPED],
+-  [OrderStatus.SHIPPED]: [OrderStatus.COMPLETED],
+-  [OrderStatus.COMPLETED]: [],
+-  [OrderStatus.CANCELLED]: [],
+-};
+-
+-function isOrderStatus(value: string): value is OrderStatus {
+-  return (Object.values(OrderStatus) as string[]).includes(value);
+-}
+-
+ router.use(authenticate);
+ router.use(authorize(Role.ADMIN));
+ 
+@@ -93,57 +68,15 @@ router.patch(
+     }
+ 
+     const orderId = paramString(req.params.id);
+-
+-    if (!isUuid(orderId)) {
+-      throw new ApiError(404, 'ORDER_NOT_FOUND', 'Order was not found');
+-    }
+-
+-    const nextStatus = requestedStatus;
+-
+-    const result = await prisma.$transaction(async (tx) => {
+-      const order = await tx.order.findUnique({
+-        where: { id: orderId },
+-      });
+-
+-      if (!order) {
+-        throw new ApiError(404, 'ORDER_NOT_FOUND', 'Order was not found');
+-      }
+-
+-      const allowed = ALLOWED_TRANSITIONS[order.status];
+-
+-      if (!allowed.includes(nextStatus)) {
+-        throw new ApiError(
+-          400,
+-          'INVALID_STATUS_TRANSITION',
+-          `Cannot change order status from ${order.status} to ${nextStatus}`,
+-        );
+-      }
+-
+-      const updatedOrder = await tx.order.update({
+-        where: { id: order.id },
+-        data: { status: nextStatus },
+-      });
+-
+-      await tx.orderStatusHistory.create({
+-        data: {
+-          orderId: order.id,
+-          previousStatus: order.status,
+-          newStatus: nextStatus,
+-          changedById: admin.userId,
+-        },
+-      });
+-
+-      return { previousStatus: order.status, updatedOrder };
++    const result = await transitionOrderStatusByAdmin({
++      orderId,
++      adminUserId: admin.userId,
++      nextStatus: requestedStatus,
+     });
+ 
+     res.status(200).json({
+       success: true,
+-      data: {
+-        orderId: result.updatedOrder.id,
+-        previousStatus: result.previousStatus,
+-        currentStatus: result.updatedOrder.status,
+-        updatedAt: result.updatedOrder.updatedAt.toISOString(),
+-      },
++      data: result,
+     });
+   }),
+ );
+diff --git a/server/src/routes/orderRoutes.ts b/server/src/routes/orderRoutes.ts
+index 7ef3ac4..5ea40a6 100644
+--- a/server/src/routes/orderRoutes.ts
++++ b/server/src/routes/orderRoutes.ts
+@@ -12,6 +12,7 @@ import { prisma } from '../lib/prisma';
+ import { serializeOrder } from '../lib/serializers';
+ import { authenticate, authorize } from '../middleware/auth';
+ import {
++  cancelOrderForCustomer,
+   createOrderWithStockAndPricing,
+   type CreateOrderInput,
+ } from '../services/orderService';
+@@ -127,4 +128,27 @@ router.get(
+   }),
+ );
+ 
++router.patch(
++  '/:id/cancel',
++  authorize(Role.CUSTOMER),
++  asyncHandler(async (req, res) => {
++    const user = req.user;
++
++    if (!user) {
++      throw new ApiError(401, 'UNAUTHORIZED', 'Authentication is required');
++    }
++
++    const orderId = paramString(req.params.id);
++    const result = await cancelOrderForCustomer({
++      orderId,
++      userId: user.userId,
++    });
++
++    res.status(200).json({
++      success: true,
++      data: result,
++    });
++  }),
++);
++
+ export default router;
+diff --git a/server/src/services/orderService.ts b/server/src/services/orderService.ts
+index 9ce96b4..584fdf1 100644
+--- a/server/src/services/orderService.ts
++++ b/server/src/services/orderService.ts
+@@ -1,8 +1,50 @@
+-import { OrderStatus, Prisma } from '@prisma/client';
++import { OrderStatus, Prisma, Role } from '@prisma/client';
+ import { ApiError, validationError } from '../lib/errors';
+ import { hasOwn, isPlainObject, isUuid } from '../lib/http';
+ import { prisma } from '../lib/prisma';
+ 
++export const ALLOWED_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
++  [OrderStatus.PENDING]: [
++    OrderStatus.CONFIRMED,
++    OrderStatus.CANCELLED,
++    OrderStatus.PAID,
++  ],
++  [OrderStatus.CONFIRMED]: [
++    OrderStatus.PREPARING,
++    OrderStatus.CANCELLED,
++  ],
++  [OrderStatus.PREPARING]: [
++    OrderStatus.READY,
++    OrderStatus.CANCELLED,
++  ],
++  [OrderStatus.READY]: [
++    OrderStatus.COMPLETED,
++    OrderStatus.CANCELLED,
++  ],
++  [OrderStatus.PAID]: [OrderStatus.SHIPPED],
++  [OrderStatus.SHIPPED]: [OrderStatus.COMPLETED],
++  [OrderStatus.COMPLETED]: [],
++  [OrderStatus.CANCELLED]: [],
++};
++
++export function isOrderStatus(value: string): value is OrderStatus {
++  return (Object.values(OrderStatus) as string[]).includes(value);
++}
++
++export type RestoredStockItem = {
++  productId: string;
++  quantity: number;
++};
++
++export type OrderTransitionResult = {
++  orderId: string;
++  previousStatus: OrderStatus;
++  currentStatus: OrderStatus;
++  updatedAt: string;
++  stockRestored?: true;
++  restoredItems?: RestoredStockItem[];
++};
++
+ export type CreateOrderItemInput = {
+   productId: string;
+   quantity: number;
+@@ -275,3 +317,186 @@ export async function createOrderWithStockAndPricing(
+     );
+   }
+ }
++
++type TransitionOrderInput = {
++  orderId: string;
++  actorUserId: string;
++  actorRole: Role;
++  nextStatus: OrderStatus;
++};
++
++async function transitionOrderStatusAtomic(
++  input: TransitionOrderInput,
++): Promise<OrderTransitionResult> {
++  const { orderId, actorUserId, actorRole, nextStatus } = input;
++
++  if (!isUuid(orderId)) {
++    throw new ApiError(404, 'ORDER_NOT_FOUND', 'Order was not found');
++  }
++
++  try {
++    return await prisma.$transaction(
++      async (tx) => {
++        const order = await tx.order.findUnique({
++          where: { id: orderId },
++          include: {
++            items: {
++              select: {
++                productId: true,
++                quantity: true,
++              },
++            },
++          },
++        });
++
++        if (!order) {
++          throw new ApiError(404, 'ORDER_NOT_FOUND', 'Order was not found');
++        }
++
++        if (actorRole === Role.CUSTOMER) {
++          if (order.userId !== actorUserId) {
++            throw new ApiError(
++              403,
++              'FORBIDDEN_RESOURCE',
++              'You do not have access to this order',
++            );
++          }
++
++          if (
++            order.status !== OrderStatus.PENDING ||
++            nextStatus !== OrderStatus.CANCELLED
++          ) {
++            throw new ApiError(
++              400,
++              'INVALID_STATUS_TRANSITION',
++              `Cannot cancel order in status ${order.status}; customers may only cancel PENDING orders`,
++            );
++          }
++        } else {
++          const allowed = ALLOWED_TRANSITIONS[order.status];
++
++          if (!allowed.includes(nextStatus)) {
++            throw new ApiError(
++              400,
++              'INVALID_STATUS_TRANSITION',
++              `Cannot change order status from ${order.status} to ${nextStatus}`,
++            );
++          }
++        }
++
++        const updated = await tx.order.updateMany({
++          where: {
++            id: order.id,
++            status: order.status,
++          },
++          data: {
++            status: nextStatus,
++            updatedAt: new Date(),
++          },
++        });
++
++        if (updated.count !== 1) {
++          throw new ApiError(
++            400,
++            'INVALID_STATUS_TRANSITION',
++            `Cannot change order status from ${order.status} to ${nextStatus}`,
++          );
++        }
++
++        let restoredItems: RestoredStockItem[] | undefined;
++
++        if (nextStatus === OrderStatus.CANCELLED) {
++          // Restore stock in deterministic productId order to avoid deadlocks
++          // with concurrent order placement transactions.
++          const restoreOrder = [...order.items].sort((left, right) =>
++            left.productId.localeCompare(right.productId),
++          );
++
++          for (const item of restoreOrder) {
++            await tx.product.update({
++              where: { id: item.productId },
++              data: {
++                stockQuantity: { increment: item.quantity },
++              },
++            });
++          }
++
++          restoredItems = restoreOrder.map((item) => ({
++            productId: item.productId,
++            quantity: item.quantity,
++          }));
++        }
++
++        await tx.orderStatusHistory.create({
++          data: {
++            orderId: order.id,
++            previousStatus: order.status,
++            newStatus: nextStatus,
++            changedById: actorUserId,
++          },
++        });
++
++        const updatedOrder = await tx.order.findUniqueOrThrow({
++          where: { id: order.id },
++          select: {
++            id: true,
++            status: true,
++            updatedAt: true,
++          },
++        });
++
++        return {
++          orderId: updatedOrder.id,
++          previousStatus: order.status,
++          currentStatus: updatedOrder.status,
++          updatedAt: updatedOrder.updatedAt.toISOString(),
++          ...(nextStatus === OrderStatus.CANCELLED
++            ? {
++                stockRestored: true as const,
++                restoredItems: restoredItems ?? [],
++              }
++            : {}),
++        };
++      },
++      {
++        maxWait: 10_000,
++        timeout: 20_000,
++      },
++    );
++  } catch (error) {
++    if (error instanceof ApiError) {
++      throw error;
++    }
++
++    throw new ApiError(
++      500,
++      'INTERNAL_ERROR',
++      'Failed to update order status',
++    );
++  }
++}
++
++export async function cancelOrderForCustomer(input: {
++  orderId: string;
++  userId: string;
++}): Promise<OrderTransitionResult> {
++  return transitionOrderStatusAtomic({
++    orderId: input.orderId,
++    actorUserId: input.userId,
++    actorRole: Role.CUSTOMER,
++    nextStatus: OrderStatus.CANCELLED,
++  });
++}
++
++export async function transitionOrderStatusByAdmin(input: {
++  orderId: string;
++  adminUserId: string;
++  nextStatus: OrderStatus;
++}): Promise<OrderTransitionResult> {
++  return transitionOrderStatusAtomic({
++    orderId: input.orderId,
++    actorUserId: input.adminUserId,
++    actorRole: Role.ADMIN,
++    nextStatus: input.nextStatus,
++  });
++}

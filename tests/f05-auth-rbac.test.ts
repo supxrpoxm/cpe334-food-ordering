@@ -25,6 +25,7 @@ import {
   createOrder,
   createProduct,
   createUser,
+  getStock,
   prisma,
   resetDatabase,
 } from './support/db';
@@ -527,5 +528,106 @@ describe('F-05 Role-Based Access Control & Auth', () => {
     expect(patchResponse.status).toBe(403);
     expect(errorCode(patchResponse)).toBe('FORBIDDEN_ROLE');
     expect(JSON.stringify(patchResponse.body)).not.toContain(orderB.id);
+  });
+
+  it('STS-F05-13 enforces the full role and ownership access matrix across order cancellation endpoints', async () => {
+    const customerA = await seedCustomer('customer-a@example.com');
+    const customerB = await seedCustomer('customer-b@example.com');
+    const admin = await createUser({
+      email: 'admin@example.com',
+      name: 'Admin One',
+      role: Role.ADMIN,
+      password: TEST_PASSWORD,
+    });
+    const product = await createProduct({
+      name: 'Product A',
+      price: '125.00',
+      stockQuantity: 8,
+      categoryName: 'Main Course',
+    });
+    const orderA = await createOrder({
+      userId: customerA.id,
+      status: OrderStatus.PENDING,
+      items: [{ productId: product.id, quantity: 2 }],
+    });
+    const orderA2 = await createOrder({
+      userId: customerA.id,
+      status: OrderStatus.PENDING,
+      items: [{ productId: product.id, quantity: 3 }],
+    });
+
+    const cookieA = cookieFor(await loginToken(customerA.email));
+    const cookieB = cookieFor(await loginToken(customerB.email));
+    const adminCookie = cookieFor(await loginToken(admin.email));
+
+    // Denied calls on customer self-cancel endpoint
+    const unauthCancel = await api().patch(`${ORDERS_URL}/${orderA.id}/cancel`);
+    expect(unauthCancel.status).toBe(401);
+    expect(errorCode(unauthCancel)).toBe('UNAUTHORIZED');
+
+    const customerBCancel = await api()
+      .patch(`${ORDERS_URL}/${orderA.id}/cancel`)
+      .set('Cookie', cookieB);
+    expect(customerBCancel.status).toBe(403);
+    expect(errorCode(customerBCancel)).toBe('FORBIDDEN_RESOURCE');
+    expect(JSON.stringify(customerBCancel.body)).not.toContain(orderA.id);
+
+    const adminOnCustomerCancel = await api()
+      .patch(`${ORDERS_URL}/${orderA.id}/cancel`)
+      .set('Cookie', adminCookie);
+    expect(adminOnCustomerCancel.status).toBe(403);
+    expect(errorCode(adminOnCustomerCancel)).toBe('FORBIDDEN_ROLE');
+
+    // Denied calls on admin cancellation endpoint
+    const unauthAdminCancel = await api()
+      .patch(`${ADMIN_ORDERS_URL}/${orderA.id}/status`)
+      .send({ status: 'CANCELLED' });
+    expect(unauthAdminCancel.status).toBe(401);
+    expect(errorCode(unauthAdminCancel)).toBe('UNAUTHORIZED');
+
+    const customerAOnAdminCancel = await api()
+      .patch(`${ADMIN_ORDERS_URL}/${orderA.id}/status`)
+      .set('Cookie', cookieA)
+      .send({ status: 'CANCELLED' });
+    expect(customerAOnAdminCancel.status).toBe(403);
+    expect(errorCode(customerAOnAdminCancel)).toBe('FORBIDDEN_ROLE');
+
+    const customerBOnAdminCancel = await api()
+      .patch(`${ADMIN_ORDERS_URL}/${orderA.id}/status`)
+      .set('Cookie', cookieB)
+      .send({ status: 'CANCELLED' });
+    expect(customerBOnAdminCancel.status).toBe(403);
+    expect(errorCode(customerBOnAdminCancel)).toBe('FORBIDDEN_ROLE');
+
+    // Zero DB mutation after all denied calls
+    expect(
+      (await prisma.order.findUniqueOrThrow({ where: { id: orderA.id } })).status,
+    ).toBe(OrderStatus.PENDING);
+    expect(await getStock(product.id)).toBe(8);
+    expect(await prisma.orderStatusHistory.count()).toBe(0);
+
+    // Permitted calls succeed and restore stock atomically
+    const ownerCancel = await api()
+      .patch(`${ORDERS_URL}/${orderA.id}/cancel`)
+      .set('Cookie', cookieA);
+    expect(ownerCancel.status).toBe(200);
+    expect(ownerCancel.body.data).toMatchObject({
+      orderId: orderA.id,
+      currentStatus: 'CANCELLED',
+      stockRestored: true,
+    });
+    expect(await getStock(product.id)).toBe(10);
+
+    const adminCancel = await api()
+      .patch(`${ADMIN_ORDERS_URL}/${orderA2.id}/status`)
+      .set('Cookie', adminCookie)
+      .send({ status: 'CANCELLED' });
+    expect(adminCancel.status).toBe(200);
+    expect(adminCancel.body.data).toMatchObject({
+      orderId: orderA2.id,
+      currentStatus: 'CANCELLED',
+      stockRestored: true,
+    });
+    expect(await getStock(product.id)).toBe(13);
   });
 });

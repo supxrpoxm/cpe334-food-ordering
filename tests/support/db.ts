@@ -23,6 +23,12 @@ export async function dropTestTriggers(): Promise<void> {
   await prisma.$executeRawUnsafe(
     'DROP FUNCTION IF EXISTS test_fail_order_item()',
   );
+  await prisma.$executeRawUnsafe(
+    'DROP TRIGGER IF EXISTS test_fail_order_status_history_trigger ON order_status_history',
+  );
+  await prisma.$executeRawUnsafe(
+    'DROP FUNCTION IF EXISTS test_fail_order_status_history()',
+  );
 }
 
 export async function resetDatabase(): Promise<void> {
@@ -212,5 +218,29 @@ export async function installOrderItemFailureTrigger(
     BEFORE INSERT ON order_items
     FOR EACH ROW
     EXECUTE FUNCTION test_fail_order_item();
+  `);
+}
+
+export async function installOrderStatusHistoryFailureTrigger(
+  orderId: string,
+): Promise<void> {
+  await dropTestTriggers();
+
+  await prisma.$executeRawUnsafe(`
+    CREATE OR REPLACE FUNCTION test_fail_order_status_history() RETURNS trigger AS $$
+    BEGIN
+      IF NEW.order_id = '${orderId}' THEN
+        RAISE EXCEPTION 'simulated order status history insert failure';
+      END IF;
+      RETURN NEW;
+    END;
+    $$ LANGUAGE plpgsql;
+  `);
+
+  await prisma.$executeRawUnsafe(`
+    CREATE TRIGGER test_fail_order_status_history_trigger
+    BEFORE INSERT ON order_status_history
+    FOR EACH ROW
+    EXECUTE FUNCTION test_fail_order_status_history();
   `);
 }
