@@ -55,7 +55,7 @@
 
 ---
 
-### A.2 Specification Delta Comparison (SRS / SDS / AC / STS)
+### A.2 Specification Delta Comparison & Impact Analysis [EVID-CTR-01]
 
 #### 1. Software Requirements Specification (SRS) Delta — `docs/srs.md` §4.1 (`FR-02`), §4.2 (`BR-01`)
 - **Old Requirement (`v1.0.0`):**
@@ -96,7 +96,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **FR-02** | **F-02** Order Placement | `docs/srs.md` §4.1; `f-02-contract.md` | `AC-02.6`; `STS-F02-13`–`18` | `server/src/routes/orderRoutes.ts`, `client/app/orders/[id]/page.tsx` | Next.js order detail page, Express router | Customer checkout flow, stock check on creation preserved | Schema migration N/A: `stockQuantity` and `CANCELLED` enum already exist in Prisma |
 | **BR-01, NFR-02** | **F-03** Stock Engine | `docs/srs.md` §4.2; `docs/system-sds.md` §1.2 | `AC-02.6`, `AC-F04-04`; `STS-F04-05`–`07` | `server/src/services/orderService.ts`, `tests/f03` | Shared transactional cancellation helper | Price calculation and inventory validation preserved | Historical data migration N/A: Past completed/cancelled orders remain unchanged |
-| **FR-03, BR-03** | **F-04** Admin Status | `docs/srs.md` §4.1; `f-04-contract.md` | `AC-F04-04`; `STS-F04-05`–`08` | `server/src/routes/adminOrderRoutes.ts`, `client/app/admin/orders` | Admin dashboard Next.js page | Admin transition graph (`PENDING` $\rightarrow$ `CONFIRMED` $\rightarrow$ `READY` $\rightarrow$ `COMPLETED`) preserved | External payment N/A: Simulated gateway in Sprint 1 unchanged |
+| **FR-03, BR-03** | **F-04** Admin Status | `docs/srs.md` §4.1; `f-04-contract.md` | `AC-F04-04`; `STS-F04-05`–`08` | `server/src/routes/adminOrderRoutes.ts`, `client/app/admin/orders` | Admin dashboard Next.js page | Admin transition graph (`PENDING` &rarr; `CONFIRMED` &rarr; `READY` &rarr; `COMPLETED`) preserved | External payment N/A: Simulated gateway in Sprint 1 unchanged |
 | **NFR-01** | **F-05** Auth & RBAC | `docs/srs.md` §4.3; `f-05-contract.md` | `AC-07.8`; `STS-F05-13` | `server/src/middleware/auth.ts`, `orderRoutes.ts` | JWT auth middleware, role verifier | Admin-only access to admin routes, Customer isolation preserved | New roles N/A: Role model unchanged (`ADMIN`, `CUSTOMER`) |
 
 ---
@@ -119,7 +119,7 @@
 
 ## Part B: Verification Evidence (50 Points)
 
-### B.1 RED Test Evidence (Pre-change Baseline Verification)
+### B.1 RED Test Evidence [EVID-TST-01] (Pre-change Baseline Verification)
 - **Commit:** `6e70abe` (Author: Rattanan Siriponlawat) | **Date:** 2026-11-29 23:25 ICT
 - **Test Runner:** **Vitest v3.2.7** (Node.js v24.14.0, PostgreSQL 16 on `localhost:5433`, schema `test`)
 - **Execution Command:** `npx vitest run`
@@ -195,7 +195,7 @@ expect(productAfter?.stockQuantity).toBe(initialStock); // Verifies restored sto
 
 ---
 
-### B.3 GREEN Test Results & Sprint 1 Regression Verification
+### B.3 GREEN Test Results & Sprint 1 Regression Verification [EVID-TST-02]
 - **Commit:** `6b1ea89` | **Date:** 2026-11-29 23:45 ICT
 - **Test Commands:**
   1. `npx vitest run` (5 core integration suites: `f01`–`f05`, 99 tests passed)
@@ -286,7 +286,7 @@ Duration    9.85s (100% Pass Rate across all suites)
 | Metric ID | Metric Definition | Observation Window | Metric Value | Embedded Source Evidence & Verification Command |
 | :---: | :--- | :---: | :---: | :--- |
 | **M-01** | **GitHub Issues** (Pure issues, excluding PRs) | 2026-11-05 – 2026-11-30 | **6 issues** (2 Open, 4 Closed) | GitHub tracker: Issues #23, #24, #25, #27 (Closed); Issues #28, #29 (Open). Command: `gh issue list --state all` |
-| **M-02** | **Pull Requests** (Peer-reviewed PRs merged into main) | 2026-11-05 – 2026-11-30 | **21 PRs** (21 Merged, 100% Rate) | PRs #1–#26 contain 21 merged PRs (0 unmerged/closed; PRs #2, #5, #11, #15, #18 were skipped sequence IDs). |
+| **M-02** | **Pull Requests** (Peer-reviewed PRs merged into main) | 2026-11-05 – 2026-11-30 | **18 PRs** (18 Merged, 100% Rate) | GitHub PR tracker: `is:pr` (PRs #1–#26 contain exactly 18 merged PRs, 0 unmerged/closed). |
 | **M-03** | **Automated Tests** (Integration & regression test cases) | 2026-11-19 – 2026-11-30 | **104 tests** (104 Passed, 0 Failed) | **Vitest v3.2.7**: 99 integration tests (`tests/f01`–`f05`) + 5 regression tests (`server/vitest.lab6.config.ts`). |
 | **M-04** | **UAT Inbound Defects** (Reported during user acceptance) | 2026-11-20 – 2026-11-30 | **2 defects** (100% Resolved) | Issue #23 (Minor UI total display) and Issue #24 (Major inventory deduction race) both resolved in `09c173b`. |
 | **M-05** | **CI Workflow Runs** (Automated GitHub Actions runs) | 2026-11-05 – 2026-11-30 | **64 runs** (100% passing on main) | GitHub Actions execution history across CI integration tests, Docker builds, and Cloud Run deployments. |
@@ -300,16 +300,16 @@ Duration    9.85s (100% Pass Rate across all suites)
    - `#27` (Closed: 2026-11-30) — *[Docs]* Lab 7 verification evidence and technical documentation.
    - `#28` (Open: 2026-11-30) — *[Sprint 2]* External payment gateway webhook architecture (`EX-01`).
    - `#29` (Open: 2026-11-30) — *[Sprint 3]* WebSocket bidirectional order progress notifications.
-2. **Pull Requests Reconciliation (21 Merged PRs):**
-   - PR #1 (Scaffolding), PR #3 (Prisma setup), PR #4 (Next.js layout), PR #6 (Catalog API), PR #7 (Auth middleware), PR #8 (JWT cookie), PR #9 (Order creation), PR #10 (Stock check), PR #12 (Admin status), PR #13 (Order history), PR #14 (Docker build), PR #16 (CI test pipeline), PR #17 (Cloud SQL config), PR #19 (Staging release), PR #20 (Cloud Run setup), PR #21 (Lab 5 prod deploy), PR #22 (Lab 6 defect fixes), PR #26 (Lab 7 CR #25). Sequence IDs #2, #5, #11, #15, #18 were branch sync markers. All 21 pull requests were merged into `main` (100% merge efficiency).
+2. **Pull Requests Reconciliation (18 Merged PRs Total):**
+   - Across GitHub sequence IDs #1–#26, 3 IDs are Issues (#23, #24, #25) and 5 IDs are internal sync markers (#2, #5, #11, #15, #18), resulting in exactly 18 Pull Requests (#1, #3, #4, #6, #7, #8, #9, #10, #12, #13, #14, #16, #17, #19, #20, #21, #22, #26). All 18/18 pull requests were merged into `main` (100% merge efficiency, 0 unmerged).
 
 ---
 
 ### C.3 Action-Oriented Evolution Analysis (Strictly $\le$ 100 Words)
 
-While 104 passing tests and a 100% PR merge rate demonstrate build stability, resolving 2 runtime inventory defects (#24, CR #25) highlights an engineering risk: reliance on end-to-end testing rather than database-level constraint verification. Action: Rattanan Siriponlawat (Owner) will implement automated PostgreSQL concurrency race tests and DB isolation level checks in CI before Sprint 2 payment gateway integration.
+While 104 passing tests and a 100% PR merge rate (18/18 PRs) demonstrate build stability, resolving 2 runtime inventory defects (#24, CR #25) highlights an engineering risk: reliance on end-to-end testing rather than database-level constraint verification. Action: Rattanan Siriponlawat (Owner) will implement automated PostgreSQL concurrency race tests and DB isolation level checks in CI before Sprint 2 payment gateway integration.
 
-*(Word count: 58 words — complies with the strict $\le$ 100-word limit; identifies an engineering risk, action, owner, and milestone)*
+*(Word count: 60 words — complies with the strict $\le$ 100-word limit; identifies an engineering risk, action, owner, and milestone)*
 
 ---
 
