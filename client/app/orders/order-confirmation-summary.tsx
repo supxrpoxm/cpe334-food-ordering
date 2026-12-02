@@ -1,3 +1,5 @@
+import type { PaymentMethod, PaymentRecord, PaymentScenario } from '../api';
+
 type OrderConfirmationSummaryProps = {
   orderId: string;
   status: string;
@@ -7,6 +9,16 @@ type OrderConfirmationSummaryProps = {
   onCancel?: () => void;
   cancelMessage?: string;
   cancelError?: string;
+  canPay?: boolean;
+  paying?: boolean;
+  selectedMethod?: PaymentMethod;
+  onMethodChange?: (method: PaymentMethod) => void;
+  selectedScenario?: PaymentScenario;
+  onScenarioChange?: (scenario: PaymentScenario) => void;
+  onPay?: () => void;
+  payMessage?: string;
+  payError?: string;
+  payments?: PaymentRecord[];
 };
 
 export function OrderConfirmationSummary({
@@ -18,33 +30,185 @@ export function OrderConfirmationSummary({
   onCancel,
   cancelMessage,
   cancelError,
+  canPay = false,
+  paying = false,
+  selectedMethod = 'MOCK_PROMPTPAY',
+  onMethodChange,
+  selectedScenario = 'APPROVE',
+  onScenarioChange,
+  onPay,
+  payMessage,
+  payError,
+  payments = [],
 }: OrderConfirmationSummaryProps) {
   const isCancelled = status === 'CANCELLED';
+  const isPaid = status === 'PAID';
 
-  return <section className={`mx-auto max-w-2xl rounded-2xl border bg-white p-8 shadow-sm sm:p-12 ${isCancelled ? 'border-red-300' : 'border-green-300'}`}>
-    <p className={`font-bold uppercase tracking-widest ${isCancelled ? 'text-red-800' : 'text-green-800'}`}>
-      {isCancelled ? 'Order cancelled' : 'Order confirmed'}
-    </p>
-    <h1 className="mt-2 text-4xl font-bold">
-      {isCancelled ? 'Your order has been cancelled' : 'Thank you for your order'}
-    </h1>
-    {cancelMessage && <div role="status" className="mt-6 rounded-lg border-2 border-green-700 bg-green-50 p-4 font-semibold text-green-950">{cancelMessage}</div>}
-    {cancelError && <div role="alert" className="mt-6 rounded-lg border-2 border-red-700 bg-red-50 p-4 font-semibold text-red-950">{cancelError}</div>}
-    <dl className="mt-8 space-y-5 text-lg">
-      <div><dt className="font-semibold text-stone-600">Order ID</dt><dd className="mt-1 break-all font-mono" data-testid="order-id">{orderId}</dd></div>
-      <div><dt className="font-semibold text-stone-600">Status</dt><dd className="mt-1 font-bold" data-testid="order-status">{status}</dd></div>
-      <div><dt className="font-semibold text-stone-600">Total</dt><dd className="mt-1 text-2xl font-bold">฿{Number(totalAmount).toFixed(2)}</dd></div>
-    </dl>
-    {canCancel && onCancel && <div className="mt-8 border-t border-stone-200 pt-6">
-      <button
-        type="button"
-        disabled={cancelling}
-        onClick={onCancel}
-        className="min-h-12 rounded-lg border-2 border-red-700 bg-red-700 px-6 font-bold text-white hover:bg-red-800 disabled:opacity-60"
+  return (
+    <section
+      className={`mx-auto max-w-2xl rounded-2xl border bg-white p-8 shadow-sm sm:p-12 ${
+        isCancelled ? 'border-red-300' : 'border-green-300'
+      }`}
+    >
+      <p
+        className={`font-bold uppercase tracking-widest ${
+          isCancelled ? 'text-red-800' : 'text-green-800'
+        }`}
       >
-        {cancelling ? 'Cancelling order…' : 'Cancel order'}
-      </button>
-      <p className="mt-3 text-sm text-stone-600">Pending orders can be cancelled before kitchen confirmation. Reserved items will be returned to stock.</p>
-    </div>}
-  </section>;
+        {isCancelled ? 'Order cancelled' : isPaid ? 'Payment received' : 'Order confirmed'}
+      </p>
+      <h1 className="mt-2 text-4xl font-bold">
+        {isCancelled
+          ? 'Your order has been cancelled'
+          : isPaid
+            ? 'Thank you — your order is paid'
+            : 'Thank you for your order'}
+      </h1>
+
+      {payMessage && (
+        <div
+          role="status"
+          className="mt-6 rounded-lg border-2 border-green-700 bg-green-50 p-4 font-semibold text-green-950"
+        >
+          {payMessage}
+        </div>
+      )}
+      {payError && (
+        <div
+          role="alert"
+          className="mt-6 rounded-lg border-2 border-red-700 bg-red-50 p-4 font-semibold text-red-950"
+        >
+          {payError}
+        </div>
+      )}
+      {cancelMessage && (
+        <div
+          role="status"
+          className="mt-6 rounded-lg border-2 border-green-700 bg-green-50 p-4 font-semibold text-green-950"
+        >
+          {cancelMessage}
+        </div>
+      )}
+      {cancelError && (
+        <div
+          role="alert"
+          className="mt-6 rounded-lg border-2 border-red-700 bg-red-50 p-4 font-semibold text-red-950"
+        >
+          {cancelError}
+        </div>
+      )}
+
+      <dl className="mt-8 space-y-5 text-lg">
+        <div>
+          <dt className="font-semibold text-stone-600">Order ID</dt>
+          <dd className="mt-1 break-all font-mono" data-testid="order-id">
+            {orderId}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-stone-600">Status</dt>
+          <dd className="mt-1 font-bold" data-testid="order-status">
+            {status}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-stone-600">Total</dt>
+          <dd className="mt-1 text-2xl font-bold">฿{Number(totalAmount).toFixed(2)}</dd>
+        </div>
+      </dl>
+
+      {canPay && onPay && (
+        <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50/50 p-5">
+          <h2 className="text-xl font-bold text-stone-900">Mock Payment Gateway</h2>
+          <p className="mt-1 text-sm text-stone-700">
+            Simulated payment settlement (no real money is charged). Amount ฿{Number(totalAmount).toFixed(2)} is enforced by the server.
+          </p>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="flex flex-col text-sm font-semibold text-stone-700">
+              Payment method
+              <select
+                value={selectedMethod}
+                disabled={paying || cancelling}
+                onChange={(e) => onMethodChange?.(e.target.value as PaymentMethod)}
+                className="mt-1 min-h-11 rounded-lg border border-stone-400 bg-white px-3 text-base font-normal text-stone-900"
+              >
+                <option value="MOCK_PROMPTPAY">Mock PromptPay</option>
+                <option value="MOCK_CARD">Mock Card</option>
+              </select>
+            </label>
+
+            <label className="flex flex-col text-sm font-semibold text-stone-700">
+              Gateway simulation
+              <select
+                value={selectedScenario}
+                disabled={paying || cancelling}
+                onChange={(e) => onScenarioChange?.(e.target.value as PaymentScenario)}
+                className="mt-1 min-h-11 rounded-lg border border-stone-400 bg-white px-3 text-base font-normal text-stone-900"
+              >
+                <option value="APPROVE">Approve (Mock)</option>
+                <option value="DECLINE">Decline (Mock)</option>
+              </select>
+            </label>
+          </div>
+
+          <button
+            type="button"
+            disabled={paying || cancelling}
+            onClick={onPay}
+            className="mt-4 min-h-12 rounded-lg bg-amber-800 px-6 font-bold text-white hover:bg-amber-900 disabled:opacity-60"
+          >
+            {paying ? 'Processing payment…' : `Pay ฿${Number(totalAmount).toFixed(2)} now`}
+          </button>
+        </div>
+      )}
+
+      {payments.length > 0 && (
+        <div className="mt-8 border-t border-stone-200 pt-6">
+          <h2 className="text-xl font-bold text-stone-900">Payment history</h2>
+          <ul className="mt-3 space-y-3">
+            {payments.map((payment) => (
+              <li
+                key={payment.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50 p-4 text-sm"
+              >
+                <div>
+                  <p className="font-mono font-bold text-stone-900">{payment.providerRef}</p>
+                  <p className="text-stone-700">
+                    {payment.method} · ฿{payment.amount}
+                    {payment.failureReason ? ` · ${payment.failureReason}` : ''}
+                  </p>
+                </div>
+                <span
+                  className={`rounded-md px-3 py-1 font-bold ${
+                    payment.status === 'SUCCEEDED'
+                      ? 'bg-green-100 text-green-900'
+                      : 'bg-red-100 text-red-900'
+                  }`}
+                >
+                  {payment.status}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {canCancel && onCancel && (
+        <div className="mt-8 border-t border-stone-200 pt-6">
+          <button
+            type="button"
+            disabled={cancelling || paying}
+            onClick={onCancel}
+            className="min-h-12 rounded-lg border-2 border-red-700 bg-red-700 px-6 font-bold text-white hover:bg-red-800 disabled:opacity-60"
+          >
+            {cancelling ? 'Cancelling order…' : 'Cancel order'}
+          </button>
+          <p className="mt-3 text-sm text-stone-600">
+            Pending orders can be cancelled before kitchen confirmation or payment. Reserved items will be returned to stock.
+          </p>
+        </div>
+      )}
+    </section>
+  );
 }

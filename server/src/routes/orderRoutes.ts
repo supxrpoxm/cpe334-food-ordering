@@ -16,6 +16,10 @@ import {
   createOrderWithStockAndPricing,
   type CreateOrderInput,
 } from '../services/orderService';
+import {
+  getPaymentsForOrder,
+  payOrderWithMockGateway,
+} from '../services/paymentService';
 
 const router = Router();
 
@@ -147,6 +151,53 @@ router.patch(
     res.status(200).json({
       success: true,
       data: result,
+    });
+  }),
+);
+
+router.post(
+  '/:id/pay',
+  authorize(Role.CUSTOMER),
+  asyncHandler(async (req, res) => {
+    const user = req.user;
+
+    if (!user) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'Authentication is required');
+    }
+
+    const orderId = paramString(req.params.id);
+    const receipt = await payOrderWithMockGateway({
+      orderId,
+      userId: user.userId,
+      body: req.body,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: receipt,
+    });
+  }),
+);
+
+router.get(
+  '/:id/payments',
+  asyncHandler(async (req, res) => {
+    const user = req.user;
+
+    if (!user) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'Authentication is required');
+    }
+
+    const orderId = paramString(req.params.id);
+    const payments = await getPaymentsForOrder({
+      orderId,
+      actorUserId: user.userId,
+      actorRole: user.role,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: payments,
     });
   }),
 );
