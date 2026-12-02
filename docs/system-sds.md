@@ -1,122 +1,63 @@
-# Part C: System-Level Software Design Specification (System-Level SDS)
+# System-Level Software Design Specification (System-Level SDS)
 
-> **Version:** `v1.1-lab7-cr#25` (Lab 7 Maintenance Revision for Change Request #25 — Atomic Stock Restoration on Order Cancellation & Customer Self-Cancellation of Own `PENDING` Orders). See [lab7-change-contract.md](lab7-change-contract.md).
+> **Version:** `v2.1.0-deliverable2` (Synchronized with implemented Sprint 1 + Labs 5–7 + Sprint 2 `v2.0.0-sprint2` + Sprint 3 `F-06` & `F-10` codebase).
 
-## 1. System Architecture & Data Stack
+## 1. System Architecture & Deployment Topology
 
 ### 1.1 Architecture & Stack Choice
-ระบบถูกออกแบบโดยใช้สถาปัตยกรรมแบบ Monolithic Web Application เพื่อความคล่องตัวในการพัฒนาและการทำ Integration Testing ใน Sprint 1 โดยแบ่ง Layer การทำงานออกเป็น:
-- **Presentation Layer (Frontend):** Next.js (React Framework) พร้อม Tailwind CSS สำหรับสร้าง User Interface
-- **Application & API Layer (Backend):** Node.js ร่วมกับ Express.js Framework ในการจัดการ RESTful API Endpoints และ Business Logic Validations
-- **Persistence Layer (Database):** PostgreSQL เป็น Relational Database จัดการ Schema Migration และ Query ผ่าน Prisma ORM
+- **Presentation Layer (Frontend):** Next.js `15.5.6` (React `19.1.1`, Tailwind CSS `4`, `output: "standalone"`) ให้บริการ UI ผ่านพอร์ต `3000` และ Proxy คำขอ `/api/*` ไปยัง Backend
+  - Customer/Public Pages: `/products`, `/cart`, `/order`, `/orders/[id]`, `/login`
+  - Admin Pages: `/admin/orders`, `/admin/inventory`, `/admin/refunds` *(plus planned `/admin/analytics`)*
+- **Application & API Layer (Backend):** Node.js `24` + Express `4.21.2` (`server/src/app.ts`) แยกโครงสร้างชัดเจนระหว่าง:
+  - Middleware: `server/src/middleware/auth.ts` (`authenticate`, `authorize`)
+  - Routes: `authRoutes.ts`, `productRoutes.ts`, `cartRoutes.ts`, `orderRoutes.ts`, `adminOrderRoutes.ts`, `adminInventoryRoutes.ts`, `adminRefundRoutes.ts`
+  - Transactional Services: `orderService.ts`, `cartService.ts`, `paymentService.ts`, `mockPaymentGateway.ts`, `inventoryService.ts`, `refundService.ts`
+- **Persistence Layer (Database):** PostgreSQL `16` จัดการ Schema & Additive Migrations ผ่าน Prisma ORM `6.19.3` (`server/prisma/schema.prisma`)
+- **Container & Cloud Topology:** Multi-stage `Dockerfile` + `server/container-entrypoint.cjs` บน Google Cloud Run (`cpe334-th-048-p4`, `asia-southeast1`, service `food-ordering`, migration job `food-ordering-migrate`) พร้อม Cloud SQL PostgreSQL และ Keyless WIF CI/CD (`.github/workflows/ci-docker.yml`, `deploy.yml`)
 
 ---
 
-### 1.2 Data Model & Prisma Schema Definition
-โครงสร้างฐานข้อมูล (Entity-Relationship) ประกอบด้วย 4 ตารางหลัก ได้แก่ `User`, `Product`, `Order`, และ `OrderItem` โดยมีสเปกดังนี้:
+## 2. Data Model & Additive Prisma Migrations (`server/prisma/schema.prisma`)
 
-```prisma
-datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
-}
+### 2.1 Implemented Tables (10 Tables)
+1. **`users` (`User`):** `id`, `email` (`@unique`), `passwordHash`, `name`, `role` (`CUSTOMER` | `ADMIN`), timestamps
+2. **`categories` (`Category`):** `id`, `name` (`@unique`)
+3. **`products` (`Product`):** `id`, `name`, `description`, `price` (`Decimal(10,2)`), `stockQuantity`, `isActive`, `imageUrl`, `categoryId`, timestamps (`@@index([name])`, `@@index([categoryId])`, `@@index([isActive])`)
+4. **`orders` (`Order`):** `id`, `userId`, `totalAmount` (`Decimal(10,2)`), `status` (`OrderStatus`: `PENDING`, `CONFIRMED`, `PREPARING`, `READY`, `COMPLETED`, `CANCELLED`, `PAID`, `SHIPPED`), timestamps
+5. **`order_items` (`OrderItem`):** `id`, `orderId`, `productId`, `quantity`, `unitPrice` (`Decimal(10,2)`)
+6. **`order_status_history` (`OrderStatusHistory`):** `id`, `orderId`, `previousStatus`, `newStatus`, `changedById`, `createdAt`
+7. **`cart_items` (`CartItem` — Sprint 2 `F-07`):** `id`, `userId`, `productId`, `quantity`, timestamps (`@@unique([userId, productId])`, `@@index([userId])`)
+8. **`payments` (`Payment` — Sprint 2 `F-09`):** `id`, `orderId`, `userId`, `method` (`MOCK_CARD` | `MOCK_PROMPTPAY`), `status` (`SUCCEEDED` | `FAILED`), `amount` (`Decimal(10,2)`), `providerRef` (`@unique`), `idempotencyKey`, `failureReason`, `createdAt` (`@@unique([orderId, idempotencyKey])`, `@@index([orderId])`)
+9. **`suppliers` (`Supplier` — Sprint 3 `F-06`):** `id`, `name` (`@unique`), `contactEmail`, `contactPhone`, `isActive`, timestamps
+10. **`inventory_movements` (`InventoryMovement` — Sprint 3 `F-06` & `F-10`):** `id`, `productId`, `supplierId` (nullable), `type` (`RESTOCK` | `ADJUSTMENT`), `quantityDelta`, `previousStock`, `newStock`, `reason`, `performedById`, `createdAt` (`@@index([productId])`, `@@index([supplierId])`)
+11. **`refund_requests` (`RefundRequest` — Sprint 3 `F-10`):** `id`, `orderId`, `userId`, `amount` (`Decimal(10,2)`), `reason`, `status` (`REQUESTED` | `APPROVED` | `REJECTED`), `resolutionNote`, `restockItems`, `reviewedById`, `reviewedAt`, timestamps (`@@index([orderId])`, `@@index([userId])`, `@@index([status])`)
 
-generator client {
-  provider = "prisma-client-js"
-}
-
-enum Role {
-  CUSTOMER
-  ADMIN
-}
-
-enum OrderStatus {
-  PENDING
-  PAID
-  SHIPPED
-  CANCELLED
-}
-
-model User {
-  id            String   @id @default(uuid())
-  email         String   @unique
-  passwordHash  String   @map("password_hash")
-  name          String
-  role          Role     @default(CUSTOMER)
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
-  orders        Order[]
-
-  @@map("users")
-}
-
-model Product {
-  id            String      @id @default(uuid())
-  name          String
-  description   String?
-  price         Decimal     @db.Decimal(10, 2)
-  stockQuantity Int         @map("stock_quantity")
-  orderItems    OrderItem[]
-  createdAt     DateTime    @default(now()) @map("created_at")
-  updatedAt     DateTime    @updatedAt @map("updated_at")
-
-  @@map("products")
-}
-
-model Order {
-  id          String      @id @default(uuid())
-  userId      String      @map("user_id")
-  user        User        @relation(fields: [userId], references: [id])
-  totalAmount Decimal     @db.Decimal(10, 2) @map("total_amount")
-  status      OrderStatus @default(PENDING)
-  items       OrderItem[]
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   DateTime    @updatedAt @map("updated_at")
-
-  @@map("orders")
-}
-
-model OrderItem {
-  id        String   @id @default(uuid())
-  orderId   String   @map("order_id")
-  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId String   @map("product_id")
-  product   Product  @relation(fields: [productId], references: [id])
-  quantity  Int
-  unitPrice Decimal  @db.Decimal(10, 2) @map("unit_price")
-
-  @@map("order_items")
-}
-```
-
-> **Implemented Schema Baseline & CR #25 Migration Note (`v1.1-lab7-cr#25`):** The authoritative Sprint 1 Prisma schema in `server/prisma/schema.prisma` (migration `20261119000000_init`) extends the initial draft above with `Category`, `Product.isActive`/`imageUrl`/`categoryId`, the full `OrderStatus` enum (`PENDING`, `CONFIRMED`, `PREPARING`, `READY`, `COMPLETED`, `CANCELLED`, `PAID`, `SHIPPED`), and `OrderStatusHistory(id, orderId, previousStatus, newStatus, changedById, createdAt)`. **CR #25 requires no database schema migration (N/A)**: atomic stock restoration updates `Product.stockQuantity`, conditional cancellation updates `Order.status`, and audit logging inserts `OrderStatusHistory` using existing columns and foreign keys.
-
-## 2. Access & Authorization Matrix
-
-ตารางแสดงสิทธิ์การเข้าถึงและการจัดการข้อมูลตามบทบาทผู้ใช้ (Role-Based Access Control):
-
-| Operation / Resource Endpoint | Method | Customer Scope | Admin Scope | Unauthenticated |
-| :--- | :--- | :--- | :--- | :--- |
-| **User Login / Logout / Session** | `POST` / `GET` | Permitted (`/api/auth/login`, `/logout`, `/me`) | Permitted (`/api/auth/login`, `/logout`, `/me`) | Permitted (`login`/`logout`); `401` on `/me` |
-| **Browse Product Catalog** | `GET` | Permitted (`/api/products`, `/api/v1/products`) | Permitted (`/api/products`, `/api/v1/products`) | Permitted |
-| **Create New Order** | `POST` | Permitted (Own user ID only; `/api/orders`) | Denied (`403 FORBIDDEN_ROLE`) | Denied (`401 UNAUTHORIZED`) |
-| **View Order History** | `GET` | Permitted (Own orders only; `/api/orders`) | Permitted (All system orders) | Denied (`401 UNAUTHORIZED`) |
-| **View Order Detail** | `GET` | Permitted (Own order ID only; `/api/orders/:id`) | Permitted (Any order ID) | Denied (`401 UNAUTHORIZED`) |
-| **Cancel Own Pending Order** *(`v1.1-lab7-cr#25`)* | `PATCH` | Permitted (Own `PENDING` order only via `/api/orders/:id/cancel`; `403 FORBIDDEN_RESOURCE` for others; restores stock atomically) | Denied (`403 FORBIDDEN_ROLE`) | Denied (`401 UNAUTHORIZED`) |
-| **Update Order Status** *(restores stock on `CANCELLED` in `v1.1-lab7-cr#25`)* | `PATCH` | Denied (`403 FORBIDDEN_ROLE`) | Permitted (`/api/v1/admin/orders/:id/status`) | Denied (`401 UNAUTHORIZED`) |
+### 2.2 Ordered Additive SQL Migration History
+1. `20261119000000_init` — Sprint 1 core tables (`users`, `categories`, `products`, `orders`, `order_items`, `order_status_history`)
+2. `20261202000000_add_cart_items` — Sprint 2 `F-07` (`cart_items`)
+3. `20261203000000_add_payments` — Sprint 2 `F-09` (`payments`, `PaymentStatus`, `PaymentMethod`)
+4. `20261203010000_add_suppliers_and_inventory_movements` — Sprint 3 `F-06` (`suppliers`, `inventory_movements`, `InventoryMovementType`)
+5. `20261203020000_add_refund_requests` — Sprint 3 `F-10` (`refund_requests`, `RefundStatus`)
 
 ---
 
-## 3. Authentication & Session Handling
+## 3. Access & Authorization Matrix (Complete Current API Surface)
 
-- **Credential Storage:** รหัสผ่านของผู้ใช้จะถูกทำ Hashing ก่อนบันทึกลงฐานข้อมูลด้วยอัลกอริทึม `bcrypt` (Salt Rounds = 10)
-- **Token Issue & Delivery:** เมื่อทำ Authentication ผ่าน (`POST /api/auth/login`) Server จะออก JSON Web Token (JWT) ที่บรรจุ `userId` และ `role` แล้วฝังลงใน **HTTP-Only Cookie** (เพื่อป้องกันการถูกขโมยผ่าน XSS)
-- **Token Verification Middleware:** ทุก Request ที่เข้าถึง Protected Routes จะต้องผ่าน Middleware ตรวจสอบ Cookie หากไม่มี หรือ Token หมดอายุ/ไม่ถูกต้อง จะปฏิเสธด้วย `HTTP 401 Unauthorized`
-- **Logout Handling:** เมื่อเรียก `POST /api/auth/logout` Server จะทำการ Clear Cookie ออกจาก Browser ทันที
-
----
-
-## 4. Configuration & Deployment Plan
-
-- **Environment Variables:** ข้อมูลความลับทั้งหมด เช่น `DATABASE_URL` และ `JWT_SECRET` จะถูกเก็บไว้ในไฟล์ `.env` ที่อยู่ในสภาพแวดล้อม Local และไม่ถูก Push ขึ้น Git
-- **Containerization Readiness:** ระบบถูกออกแบบให้รองรับการ Build เป็น Docker Container (จัดเตรียมไว้สำหรับ Lab 5 และ Sprint 3) โดยการแยกไร้สภาวะ (Stateless Application Server) ออกจากข้อกำหนดของนิเวศน์ฐานข้อมูล
+| Operation / Resource Endpoint | Method | Guest (Unauth) | `CUSTOMER` | `ADMIN` |
+| :--- | :---: | :---: | :---: | :---: |
+| Health & Readiness (`/api/health`, `/api/ready`) | `GET` | Permitted | Permitted | Permitted |
+| Login / Logout (`/api/auth/login`, `/api/auth/logout`) | `POST` | Permitted | Permitted | Permitted |
+| Session Profile (`/api/auth/me`) | `GET` | `401` | Permitted (own) | Permitted (own) |
+| Catalog, Search, Filter & Categories (`/api/v1/products`, `.../categories`, `.../:id`) | `GET` | Permitted | Permitted | Permitted |
+| Shopping Cart & Checkout (`/api/cart`, `.../items`, `.../items/:productId`, `.../checkout`) | `GET`/`POST`/`PATCH`/`DELETE` | `401` | Permitted (own cart only; `403 FORBIDDEN_RESOURCE` for forged `userId`) | `403 FORBIDDEN_ROLE` |
+| Create Order (`/api/orders`) | `POST` | `401` | Permitted (own `userId`) | `403 FORBIDDEN_ROLE` |
+| View Orders & Detail (`/api/orders`, `/api/orders/:id`) | `GET` | `401` | Own orders only (`403 FORBIDDEN_RESOURCE` for others) | All orders |
+| Self-Cancel Pending Order (`/api/orders/:id/cancel`) | `PATCH` | `401` | Own `PENDING` order only (`403`/`400`) | `403 FORBIDDEN_ROLE` |
+| Mock Payment (`/api/orders/:id/pay`) | `POST` | `401` | Own `PENDING` order only (`403`/`409`/`400`) | `403 FORBIDDEN_ROLE` |
+| View Order Payments (`/api/orders/:id/payments`) | `GET` | `401` | Own order only (`403 FORBIDDEN_RESOURCE`) | All orders |
+| Submit Refund Request (`/api/orders/:id/refunds`) | `POST` | `401` | Own `PAID`/`SHIPPED`/`COMPLETED` order only (`403`/`400`/`409`) | `403 FORBIDDEN_ROLE` |
+| View Order Refund Requests (`/api/orders/:id/refunds`) | `GET` | `401` | Own order only (`403 FORBIDDEN_RESOURCE`) | All orders |
+| Admin Order Management (`/api/v1/admin/orders`, `.../:id/status`) | `GET` / `PATCH` | `401` | `403 FORBIDDEN_ROLE` | Permitted |
+| Admin Suppliers & Inventory (`/api/v1/admin/suppliers`, `/api/v1/admin/inventory/*`) | `GET` / `POST` | `401` | `403 FORBIDDEN_ROLE` | Permitted |
+| Admin Refund Resolution (`/api/v1/admin/refunds`, `.../:id`) | `GET` / `PATCH` | `401` | `403 FORBIDDEN_ROLE` | Permitted |
+| Admin Analytics (`/api/v1/admin/analytics/summary` — Planned `F-11`) | `GET` | `401` | `403 FORBIDDEN_ROLE` | Permitted *(Planned)* |

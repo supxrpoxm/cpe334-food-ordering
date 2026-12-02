@@ -11,7 +11,8 @@
 
 | Version | Date | Scope / Affected Features | Summary of Contract Changes | Author / Reviewer | Status |
 | :--- | :---: | :--- | :--- | :--- | :---: |
-| `v3.0.0-draft` | 2026-12-03 | `F-06` (`EX-02`), `F-10` (`EX-03`), `F-11` | Complete pre-implementation Sprint 3 contracts authored against accepted Sprint 2 baseline `v2.0.0-sprint2` (`d8bdcb9` / `00ec0df`): SDS, workflows, UI/API/Prisma schema deltas, validation/RBAC rules, numbered ACs, STS matrices, and Sprint 3 DoD committed **before** test or feature code. | Rattananan Siriponvat (`67070501038`) / Panuwat Boonsak (`67070501034`) | Drafted pre-implementation |
+| `v3.0.0-draft` | 2026-12-03 | `F-06` (`EX-02`), `F-10` (`EX-03`), `F-11` | Complete pre-implementation Sprint 3 contracts authored against accepted Sprint 2 baseline `v2.0.0-sprint2` (`d8bdcb9` / `00ec0df`): SDS, workflows, UI/API/Prisma schema deltas, validation/RBAC rules, numbered ACs, STS matrices, and Sprint 3 DoD committed **before** test or feature code (`bfbfd17`). | Rattananan Siriponvat (`67070501038`) / Panuwat Boonsak (`67070501034`) | Superseded by `v3.0.0-d2-progress` |
+| `v3.0.0-d2-progress` | 2026-12-03 | `F-06` (`095ca3c`), `F-10` (`39fd15b`), `F-11` (Planned) | Implemented and verified both `F-06` (Advanced Inventory & Supplier Management) and `F-10` (Post-Payment Refund & Return Workflow) via strict TDD RED → GREEN (`f032830` → `095ca3c`; `e604240` → `39fd15b`) with additive migrations and Admin/Customer UI; `138/138` combined tests GREEN (`133` integration + `5` Lab 6); `F-11` remains cleanly planned for post-exam completion before 13 Dec. | Rattananan Siriponvat (`67070501038`) / Panuwat Boonsak (`67070501034`) | Implemented & Verified (`feat/s3-inventory-and-refunds`) |
 
 ---
 
@@ -212,10 +213,83 @@ A Sprint 3 feature (`F-06`, `F-10`, `F-11`) is marked **Done / Accepted** only w
 
 ## 2. Implemented Sprint 3 Progress & Test Evidence (Working Slices: `F-06` & `F-10`)
 
-> **[IN PROGRESS — To be populated immediately after TDD RED → GREEN execution, PR merge, and live GCP demo capture]**
+> **Two meaningful Sprint 3 domain workflows implemented end-to-end (DB migration → transactional service → RBAC-guarded REST API → interactive Next.js UI → real PostgreSQL TDD tests)** on branch `feat/s3-inventory-and-refunds` (exceeding the minimum 1-workflow checkpoint requirement).
 
-- **Implemented Sprint 3 Slices:** `F-06` (Advanced Inventory & Supplier Management — `EX-02`) and `F-10` (Post-Payment Refund & Return Workflow — `EX-03`)
-- **Branch / PR / Commits:** `[PENDING IMPLEMENTATION ON feat/s3-inventory-and-refunds]`
+### 2.1 Implemented Sprint 3 Summary & Version Traceability
+
+| Feature | Lifecycle Status | Pre-Impl Contract Commit | TDD RED Commit | TDD GREEN Commit | Additive SQL Migration | Executed Tests |
+| :--- | :---: | :--- | :--- | :--- | :--- | :---: |
+| **`F-06`** Advanced Inventory & Supplier Mgmt (`EX-02`) | **Implemented & Tested** *(Pending PR review & Cloud Run deploy)* | `bfbfd17` (`bfbfd1772aada34732adfa39b9016ae7c0aceca1`) | `f032830` (`f032830c4d1ef785a5e6c581d5ef8c474b35a79e`) — `6/6` RED (`404`) | `095ca3c` (`095ca3cbec837c8f859b55f85fd4f1f85f1bec23`) — `6/6` GREEN | `20261203010000_add_suppliers_and_inventory_movements` | `tests/f06-inventory-supplier.test.ts` (**6/6 PASS**) |
+| **`F-10`** Post-Payment Refund & Return Workflow (`EX-03`) | **Implemented & Tested** *(Pending PR review & Cloud Run deploy)* | `bfbfd17` (`bfbfd1772aada34732adfa39b9016ae7c0aceca1`) | `e604240` (`e604240bd17a859f1398c5fe41435a0f77beb4e2`) — `6/6` RED (`404`) | `39fd15b` (`39fd15b875e87671dc81c96b502171127f75735e`) — `6/6` GREEN | `20261203020000_add_refund_requests` | `tests/f10-refund-return.test.ts` (**6/6 PASS**) |
+| **`F-11`** Admin Sales Analytics Dashboard | **Planned** *(Not yet implemented/executed)* | `bfbfd17` | N/A *(Planned)* | N/A *(Planned)* | N/A (read-only aggregate queries) | `tests/f11-admin-analytics.test.ts` *(Planned)* |
+
+- **Branch & Code Files Changed:** Branch `feat/s3-inventory-and-refunds`
+  - **Backend & Migrations:** `server/prisma/schema.prisma`, `server/prisma/migrations/20261203010000_add_suppliers_and_inventory_movements/migration.sql`, `server/prisma/migrations/20261203020000_add_refund_requests/migration.sql`, `server/src/services/inventoryService.ts`, `server/src/routes/adminInventoryRoutes.ts`, `server/src/services/refundService.ts`, `server/src/routes/adminRefundRoutes.ts`, `server/src/routes/orderRoutes.ts`, `server/src/app.ts`
+  - **Frontend UI:** `client/app/api.ts`, `client/app/auth-header.tsx`, `client/app/admin/inventory/page.tsx`, `client/app/admin/refunds/page.tsx`, `client/app/orders/[id]/page.tsx`, `client/app/orders/order-confirmation-summary.tsx`
+  - **Automated Tests:** `tests/f06-inventory-supplier.test.ts`, `tests/f10-refund-return.test.ts`, `tests/support/db.ts`
+
+### 2.2 TDD RED → GREEN Execution Logs (`EVID-C-01`)
+
+#### `F-06` TDD RED (`f032830`) — `npx vitest run tests/f06-inventory-supplier.test.ts`
+```text
+RUN  v3.2.7 C:/Users/User/food/cpe334-food-ordering
+
+ ❯ tests/f06-inventory-supplier.test.ts (6 tests | 6 failed) 2605ms
+   × STS-F06-01 creates and lists suppliers while rejecting duplicates and invalid inputs -> expected 404 to be 201
+   × STS-F06-02 atomically restocks an out-of-stock product, records audit ledger, and enables customer ordering -> expected 404 to be 201
+   × STS-F06-03 rejects invalid quantities and unknown product or supplier IDs without DB mutations -> expected 404 to be 400
+   × STS-F06-04 returns active low-stock products sorted ascending and rejects invalid thresholds -> expected 404 to be 200
+   × STS-F06-05 rolls back stock on ledger failure and preserves exact totals under concurrent restocks -> expected 404 to be 201
+   × STS-F06-06 enforces 401 for unauthenticated/invalid tokens and 403 FORBIDDEN_ROLE for Customers -> expected 404 to be 401
+
+Test Files  1 failed (1) | Tests  6 failed (6) | Duration  18.04s
+```
+
+#### `F-10` TDD RED (`e604240`) — `npx vitest run tests/f10-refund-return.test.ts`
+```text
+RUN  v3.2.7 C:/Users/User/food/cpe334-food-ordering
+
+ ❯ tests/f10-refund-return.test.ts (6 tests | 6 failed) 3501ms
+   × STS-F10-01 lets owning Customer submit a refund request on a PAID order -> expected 404 to be 201
+   × STS-F10-02 rejects ineligible order statuses, client-supplied amounts, invalid reasons -> expected 404 to be 400
+   × STS-F10-03 allows Admin to approve with atomic restock + audit movement or reject -> expected 404 to be 201
+   × STS-F10-04 prevents double-approval and duplicate stock restoration on concurrent Admin resolutions -> expected 404 to be 201
+   × STS-F10-05 rolls back RefundRequest approval and stock increment when inventory ledger write fails -> expected 404 to be 201
+   × STS-F10-06 enforces 401 UNAUTHORIZED, 403 FORBIDDEN_ROLE, and 403 FORBIDDEN_RESOURCE -> expected 404 to be 401
+
+Test Files  1 failed (1) | Tests  6 failed (6) | Duration  13.45s
+```
+
+#### Integrated Sprint 1 + Sprint 2 + Sprint 3 TDD GREEN (`39fd15b`) — `npx vitest run` & `server/vitest.lab6.config.ts`
+```text
+RUN  v3.2.7 C:/Users/User/food/cpe334-food-ordering
+
+ ✓ tests/f01-product-catalog.test.ts (9 tests) 1055ms
+ ✓ tests/f02-order-placement.test.ts (37 tests) 10616ms
+ ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 4832ms
+ ✓ tests/f04-admin-order-status.test.ts (19 tests) 6910ms
+ ✓ tests/f05-auth-rbac.test.ts (19 tests) 9245ms
+ ✓ tests/f06-inventory-supplier.test.ts (6 tests) 3104ms
+ ✓ tests/f07-cart-management.test.ts (8 tests) 5605ms
+ ✓ tests/f08-advanced-search-filter.test.ts (6 tests) 1375ms
+ ✓ tests/f09-mock-payment.test.ts (8 tests) 6577ms
+ ✓ tests/f10-refund-return.test.ts (6 tests) 4290ms
+
+Test Files  10 passed (10)
+     Tests  133 passed (133)
+  Duration  73.40s
+
+Lab 6 focused regressions (`npx vitest run --config server/vitest.lab6.config.ts`):
+ ✓ server/tests/lab6-regressions.test.tsx (5 tests) 105ms
+Combined Automated Tests: 11/11 files, 138/138 passed (0 failed, 0 skipped)
+```
+
+### 2.3 Live Cloud Run Sprint 3 Program Demonstrations (`EVID-C-02`)
+
+> *Pending PR merge & live GCP Cloud Run deployment — will be populated with captioned live screenshots (`UI + DevTools Network Fetch/XHR JSON`) immediately after PR review and Cloud Run rollout.*
+
+- **Demo C.1 (`F-06` Supplier Creation, Atomic Restock & Low-Stock Alert on `/admin/inventory`):** `[PENDING LIVE DEPLOY CAPTURE -> images/partC_s3_f06_inventory.png]`
+- **Demo C.2 (`F-10` Customer Refund Submission on `/orders/[id]` & Admin Approval with Atomic Restock on `/admin/refunds`):** `[PENDING LIVE DEPLOY CAPTURE -> images/partC_s3_f10_refunds.png]`
 
 ---
 
@@ -232,8 +306,8 @@ A Sprint 3 feature (`F-06`, `F-10`, `F-11`) is marked **Done / Accepted** only w
 
 | Feature / Defect ID | Current Status (achieved AC & tested commit) | Remaining Action | Owner & Target Date (before Dec 13) |
 | :--- | :--- | :--- | :--- |
-| `F-06` (`EX-02` Advanced Inventory & Supplier Mgmt) | Contract defined (`v3.0.0-draft`); `AC-F06-01`–`06` implementation in progress on `feat/s3-inventory-and-refunds` | Complete optional supplier deactivation/edit & manual negative stock adjustment polish after Deliverable 2; run final UAT check. | Rattananan Siriponvat (`67070501038`) — Target: `2026-12-08` |
-| `F-10` (`EX-03` Refund & Return Workflow) | Contract defined (`v3.0.0-draft`); `AC-F10-01`–`06` implementation in progress on `feat/s3-inventory-and-refunds` | Verify end-to-end post-payment refund journey during final partner/team UAT and add partial-refund note polish if needed. | Rattananan Siriponvat (`67070501038`) — Target: `2026-12-09` |
+| `F-06` (`EX-02` Advanced Inventory & Supplier Mgmt) | **Implemented & Tested** (`AC-F06-01`–`06` passing `6/6` on `095ca3c` / `39fd15b`; pending PR review & Cloud Run deploy) | Merge PR, verify live on Cloud Run, and optionally add supplier deactivation/manual negative stock adjustment polish during final UAT. | Rattananan Siriponvat (`67070501038`) — Target: `2026-12-08` |
+| `F-10` (`EX-03` Refund & Return Workflow) | **Implemented & Tested** (`AC-F10-01`–`06` passing `6/6` on `39fd15b`; pending PR review & Cloud Run deploy) | Merge PR, verify live Customer → Admin refund journey on Cloud Run, and run final partner/team UAT re-test. | Rattananan Siriponvat (`67070501038`) — Target: `2026-12-09` |
 | `F-11` (Admin Sales Analytics Dashboard) | **Planned** — Contract (`AC-F11-01`–`03`, `STS-F11-01`–`03`) finalized in Deliverable 2; not yet implemented or tested | Implement `GET /api/v1/admin/analytics/summary`, `/admin/analytics` UI, and `tests/f11-admin-analytics.test.ts` (TDD RED → GREEN) + PR review. | Panuwat Boonsak (`67070501034`) — Target: `2026-12-10` |
 | `OBS-L6-01` (`/order` signed-in helper text) | **Resolved in Sprint 2** (`F-07` commit `16d7e21` / PR #30 `7f4962b`, `v2.0.0-sprint2`) | Closed — re-verify no regression on final candidate. | Verified by Both (`67070501034`, `67070501038`) |
 | `OBS-L6-02` (`/products` interim `"Release 2"` banner) | **Resolved in Sprint 2** (`F-08` commit `62d32c0` / PR #31 `b6bbeb0`, `v2.0.0-sprint2`) | Closed — re-verify no regression on final candidate. | Verified by Both (`67070501034`, `67070501038`) |

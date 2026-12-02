@@ -12,7 +12,7 @@
 | Role | Full Name (English / Thai) | Student ID | GitHub Username | Primary Responsibilities |
 | :--- | :--- | :---: | :---: | :--- |
 | **Student 1** | Panuwat Boonsak (ภานุวัฒน์ บุญศักดิ์) | `67070501034` | `@supxrpoxm` | Backend order/stock engine (`orderService.ts`), API routes, order confirmation & role-aware auth fixes (`#23`, `#24`), CR #25 cancellation UI/logic, UAT coordination, and GCP Cloud Run deployment |
-| **Student 2** | Rattananan Siripolwat (รัตนนันทน์ สิริพลวัฒน์) | `67070501038` | `@helloiamyok` | Cloud-ready Docker/Cloud Run & GitHub Actions CI/CD pipeline (`ci-docker.yml`, `deploy.yml`, WIF), SRS/SDS/traceability & contract specifications, RBAC/TDD test suites, and substantive PR reviews |
+| **Student 2** | Rattananan Siriponvat (รัตนนันทน์ สิริพลวัฒน์) | `67070501038` | `@helloiamyok` | Cloud-ready Docker/Cloud Run & GitHub Actions CI/CD pipeline (`ci-docker.yml`, `deploy.yml`, WIF), SRS/SDS/traceability & contract specifications, Sprint 3 `F-06`/`F-10` implementation & TDD suites, RBAC test suites, and substantive PR reviews |
 
 ---
 

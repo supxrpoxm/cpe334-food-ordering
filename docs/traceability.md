@@ -1,39 +1,25 @@
-# Requirements to Feature Traceability Matrix
+# Requirements to Feature & Test Traceability Matrix
 
-> **Version:** `v1.1-lab7-cr#25` — Updated for Lab 7 Change Request #25 (Atomic Stock Restoration on Order Cancellation & Customer Self-Cancellation of Own `PENDING` Orders). See [lab7-change-contract.md](lab7-change-contract.md).
+> **Version:** `v2.1.0-deliverable2` — Complete baseline coverage across Sprint 1 (`F-01`–`F-05`), Labs 5–7 (`CR #25`), Sprint 2 (`v2.0.0-sprint2`: `F-07`–`F-09`), Sprint 3 implemented progress (`F-06`, `F-10`), and Sprint 3 planned remainder (`F-11`).
 
-## 1. Baseline Requirements Coverage (Sprint 1 + CR #25 Maintenance)
-
-ตารางแสดงการครอบคลุม Requirements ทั้งหมดจาก Part A (SRS) ไปยัง Feature ID และรหัสการสอบทาน (AC / TEST):
-
-| Requirement ID | Requirement Description (from SRS Part A) | Linked Feature ID | Sprint & Verification Method | Ref. Artifact / Target Test |
-| :--- | :--- | :--- | :--- | :--- |
-| **FR-01** | Product Catalog Browsing (แสดงรายการสินค้า ราคา และสต็อกจริง) | **F-01** | Sprint 1; AC-F01-01–03 | `tests/f01-product-catalog.test.ts`; `GET /api/products` และ versioned alias `/api/v1/products` |
-| **FR-02** | Customer Order Creation & Self-Cancellation of Own `PENDING` Orders (`v1.1-lab7-cr#25`) | **F-02** | Sprint 1 + CR #25; AC-02, AC-02.1–02.6 | `tests/f02-order-placement.test.ts` (`STS-F02-01`–`18`); `POST /api/orders`, `GET /api/orders`, `GET /api/orders/:id`, `PATCH /api/orders/:id/cancel` |
-| **FR-03** | Admin Order Status Management (รวมการคืนสต็อกเมื่อยกเลิกใน `v1.1-lab7-cr#25`) | **F-04** | Sprint 1 + CR #25; AC-F04-01–04 | `tests/f04-admin-order-status.test.ts` (`STS-F04-01`–`08`); `GET /api/v1/admin/orders`, `PATCH /api/v1/admin/orders/:id/status` |
-| **BR-01** | Stock Validation & Atomic Stock Restoration on Cancellation (`v1.1-lab7-cr#25`) | **F-03** (called by F-02 & F-04) | Sprint 1 + CR #25; AC-04/04.1, AC-02.6, AC-F04-04 | `tests/f03-stock-pricing-engine.test.ts`, `tests/f02-order-placement.test.ts` (`STS-F02-13`, `16`, `17`), `tests/f04-admin-order-status.test.ts` (`STS-F04-05`–`07`) |
-| **BR-02** | Server-authoritative Pricing (snapshot ราคาจากฐานข้อมูลและคำนวณยอดรวมบน Server) | **F-03** (called by F-02) | Sprint 1; F-03 pricing AC/STS (preserved in CR #25) | `tests/f03-stock-pricing-engine.test.ts`, `tests/f02-order-placement.test.ts` |
-| **BR-03** | Order State Transition Constraint (state machine, terminal states, customer `PENDING -> CANCELLED` & atomic stock restoration in `v1.1-lab7-cr#25`) | **F-04** & **F-02** | Sprint 1 + CR #25; AC-F04-02–04, AC-02.6 | `tests/f04-admin-order-status.test.ts` (`STS-F04-02`–`08`), `tests/f02-order-placement.test.ts` (`STS-F02-13`–`17`) |
-| **NFR-01** | Security & RBAC (ยืนยันตัวตน, role authorization, ownership isolation รวมถึง cancellation matrix ใน `v1.1-lab7-cr#25`) | **F-05** and authorization boundaries in F-02/F-04 | Sprint 1 + CR #25; AC-07–07.8 | `tests/f05-auth-rbac.test.ts` (`STS-F05-01`–`13`), `tests/f02-order-placement.test.ts` (`STS-F02-18`), `tests/f04-admin-order-status.test.ts` (`STS-F04-08`) |
-| **NFR-02** | Data Integrity & Transactional Consistency (DB transaction สำหรับ order creation และ conditional cancellation + stock restoration + history ใน `v1.1-lab7-cr#25`) | **F-03** (called by F-02 & F-04) | Sprint 1 + CR #25; AC-08/08.1, AC-02.6, AC-F04-04 | `tests/f03-stock-pricing-engine.test.ts`, `tests/f02-order-placement.test.ts` (`STS-F02-16`–`17`), `tests/f04-admin-order-status.test.ts` (`STS-F04-07`) |
-
-> **Role baseline:** Sprint 1 Prisma `Role` enum รองรับ `CUSTOMER` และ `ADMIN` เท่านั้น. เอกสารและ access matrix จึงใช้ `ADMIN` สำหรับงานผู้ดูแล; `STAFF` ยังไม่ใช่ role ที่ระบบ implement.
-
----
-
-## 2. Explicit Exclusions & Future Sprints Allocation
-
-| Exclusion ID | Description / Scope | Responsible Feature | Planned Sprint | Allocation Status |
-| :--- | :--- | :--- | :--- | :--- |
-| **EX-01** | Real Payment Gateway Integration | External Payment Gateway Service | Sprint 2 | Deferred (Mock Status used in Sprint 1) |
-| **EX-02** | Advanced Inventory & Supplier Management | **F-06** Advanced Inventory | Sprint 3 | Planned for Sprint 3 |
-| **EX-03** | Product Refund & Return Workflow | Order Refund Responsibility | Sprint 3 | Planned for Sprint 3 (distinct from CR #25 pre-payment cancellation & stock restoration) |
-
----
-
-## 3. Maintenance Change Traceability (`v1.1-lab7-cr#25`)
-
-- **CR #25 Contract & Impact Analysis:** [docs/lab7-change-contract.md](lab7-change-contract.md)
-- **Modified Features:** `F-02`, `F-03` (shared order service), `F-04`, `F-05`
-- **Database Schema Migration:** N/A (reuses existing `orders`, `order_items`, `products`, and `order_status_history` tables from `20261119000000_init`)
-- **Added Verification IDs:** `AC-02.6`, `AC-F04-04`, `AC-07.8`; `STS-F02-13`–`18`, `STS-F04-05`–`08`, `STS-F05-13`
+| Req ID | Feature / Responsibility | Sprint | AC / NFR | Planned Test | Actual Test File / Check | Honest Status & Version |
+| :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| `FR-01` | `F-01` Product Catalog Browsing | Sprint 1 | `AC-F01-01`–`03` | `STS-F01-01`–`03` | `tests/f01-product-catalog.test.ts` (9 tests) | **PASS** (`v1.0.0-sprint1`, `v2.0.0-sprint2`, `39fd15b`) |
+| `FR-02` | `F-02` Customer Order Placement & Self-Cancel (`CR #25`) | Sprint 1 + Lab 7 | `AC-02`, `AC-02.1`–`02.6` | `STS-F02-01`–`18`; `REG-23-01`–`02` | `tests/f02-order-placement.test.ts` (37 tests); `server/tests/lab6-regressions.test.tsx` | **PASS** (`v1.0.0-sprint1`, `f84d19a`, `v2.0.0-sprint2`, `39fd15b`) |
+| `FR-03` | `F-04` Admin Order Status Management (`CR #25`) | Sprint 1 + Lab 7 | `AC-F04-01`–`04` | `STS-F04-01`–`08` | `tests/f04-admin-order-status.test.ts` (19 tests) | **PASS** (`v1.0.0-sprint1`, `f84d19a`, `v2.0.0-sprint2`, `39fd15b`) |
+| `FR-04` | `F-07` Persistent Shopping Cart & Checkout | Sprint 2 | `AC-F07-01`–`06` | `STS-F07-01`–`08` | `tests/f07-cart-management.test.ts` (8 tests) | **PASS** (`v2.0.0-sprint2` `7f4962b`, `39fd15b`) |
+| `FR-05` | `F-08` Advanced Search & Multi-Category Filter | Sprint 2 | `AC-F08-01`–`05` | `STS-F08-01`–`06` | `tests/f08-advanced-search-filter.test.ts` (6 tests) | **PASS** (`v2.0.0-sprint2` `b6bbeb0`, `39fd15b`) |
+| `FR-06` | `F-09` Mock Payment Gateway (`EX-01`) | Sprint 2 | `AC-F09-01`–`06` | `STS-F09-01`–`08` | `tests/f09-mock-payment.test.ts` (8 tests) | **PASS** (`v2.0.0-sprint2` `644555f`, `39fd15b`) |
+| `FR-07` | `F-06` Advanced Inventory & Supplier Mgmt (`EX-02`) | Sprint 3 | `AC-F06-01`–`06` | `STS-F06-01`–`06` | `tests/f06-inventory-supplier.test.ts` (6 tests) | **PASS** (`095ca3c`, `39fd15b` — Sprint 3 progress) |
+| `FR-08` | `F-10` Post-Payment Refund & Return (`EX-03`) | Sprint 3 | `AC-F10-01`–`06` | `STS-F10-01`–`06` | `tests/f10-refund-return.test.ts` (6 tests) | **PASS** (`39fd15b` — Sprint 3 progress) |
+| `FR-09` | `F-11` Admin Sales Analytics Dashboard | Sprint 3 | `AC-F11-01`–`03` | `STS-F11-01`–`03` | `tests/f11-admin-analytics.test.ts` *(Not yet created)* | **PLANNED** (Not yet implemented/executed; target `2026-12-10`) |
+| `BR-01` | `F-03` Stock Validation & Atomic Restock | Sprint 1 + Lab 7 | `AC-04`, `AC-04.1`, `AC-02.6`, `AC-F04-04` | `STS-F03-*`, `STS-F02-13/16/17`, `STS-F04-05`–`07` | `tests/f03-stock-pricing-engine.test.ts` (15 tests), `f02`, `f04` | **PASS** (`39fd15b`) |
+| `BR-02` | `F-03` Authoritative Server-Side Pricing | Sprint 1 + Sprint 2 | `AC-05`, `AC-05.1`, `AC-F07-04` | `STS-F03-*`, `STS-F02-04`, `STS-F07-04` | `tests/f03-stock-pricing-engine.test.ts`, `f02`, `f07` | **PASS** (`39fd15b`) |
+| `BR-03` | `F-04`/`F-02`/`F-09` Order State Machine | Sprint 1 + Lab 7 + Sprint 2 | `AC-F04-02`–`04`, `AC-02.6`, `AC-F09-04/05` | `STS-F04-02`–`08`, `STS-F02-13`–`17`, `STS-F09-04/06` | `tests/f04-admin-order-status.test.ts`, `f02`, `f09` | **PASS** (`39fd15b`) |
+| `BR-04` | `F-07` Cart Integrity & Atomic Checkout | Sprint 2 | `AC-F07-03`–`05` | `STS-F07-03`–`06`, `08` | `tests/f07-cart-management.test.ts` | **PASS** (`v2.0.0-sprint2`, `39fd15b`) |
+| `BR-05` | `F-09` Server Payment Amount & Single Settlement | Sprint 2 | `AC-F09-01`–`04` | `STS-F09-01`–`05`, `08` | `tests/f09-mock-payment.test.ts` | **PASS** (`v2.0.0-sprint2`, `39fd15b`) |
+| `BR-06` | `F-06` Supplier Uniqueness & Atomic Restock Ledger | Sprint 3 | `AC-F06-01`–`05` | `STS-F06-01`–`05` | `tests/f06-inventory-supplier.test.ts` | **PASS** (`095ca3c`, `39fd15b`) |
+| `BR-07` | `F-10` Refund Eligibility & Single Resolution Guard | Sprint 3 | `AC-F10-01`–`05` | `STS-F10-01`–`05` | `tests/f10-refund-return.test.ts` | **PASS** (`39fd15b`) |
+| `NFR-01` | `F-05` & Cross-Feature Auth/RBAC/Ownership | All Sprints | `AC-07`–`07.8`, `AC-F07-06`, `AC-F09-06`, `AC-F06-06`, `AC-F10-06`, `AC-F11-03` | `STS-F05-01`–`13`, `REG-24-*`, `STS-F07-07`, `STS-F09-07`, `STS-F06-06`, `STS-F10-06`, `STS-F11-03` | `tests/f05-auth-rbac.test.ts` (19 tests) + `f02`, `f04`, `f06`, `f07`, `f09`, `f10` + `lab6-regressions.test.tsx` | **PARTIAL-PASS** (`F-01`–`F-10` PASS @ `39fd15b`; `STS-F11-03` Planned) |
+| `NFR-02` | `F-03` & Cross-Feature ACID Transactions | All Sprints | `AC-08`, `AC-08.1`, `AC-02.6`, `AC-F07-04/05`, `AC-F09-04`, `AC-F06-05`, `AC-F10-04/05` | Concurrency & DB-trigger rollback tests in `f02`, `f03`, `f04`, `f06`, `f07`, `f09`, `f10` | `tests/f02`, `f03`, `f04`, `f06`, `f07`, `f09`, `f10` | **PASS** (`39fd15b`) |
+| `NFR-03` | Query Optimization, Docker Build & Cloud Run CI/CD | Lab 5 + Sprint 2/3 | `AC-F08-03/04`, `AC-F11-01`, Lab 5 CI/Smoke | `STS-F08-03/04`, `ci-docker.yml`, `deploy.yml`, `deploy/smoke_test.py` | `tests/f08-advanced-search-filter.test.ts`, GitHub Actions `test-and-docker`, `deploy/tests/*` | **PARTIAL-PASS** (`F-08` + CI/Docker/Cloud Run PASS; `F-11` query Planned) |

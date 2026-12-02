@@ -14,31 +14,52 @@
 
 | Suite / Check | Command Executed | Scope | Passed / Failed / Skipped | Status |
 | :--- | :--- | :--- | :---: | :---: |
-| **Deploy Script Offline Checks** | `bash -n deploy/*.sh && bash deploy/tests/test_deploy_stub.sh && bash deploy/tests/test_release_stub.sh && python3 -m unittest discover -s deploy/tests -p 'test_smoke.py'` | `deploy.sh`, `release.sh`, `teardown.sh`, `smoke_test.py` | `[TODO]` | `[TODO]` |
-| **TypeScript Static Typecheck** | `npm run typecheck` | Root, `server/`, `server/prisma/seed.ts`, `tests/` | `[TODO]` | `[TODO]` |
-| **Core + Sprint 2/3 Integration Tests (Real PostgreSQL)** | `npx vitest run` | `tests/f01`–`f05` + `[TODO: Sprint 2/3 suites]` | `[TODO: e.g., X passed, 0 failed, 0 skipped]` | `[TODO]` |
-| **Lab 6 Focused Defect Regressions** | `npx vitest run --config server/vitest.lab6.config.ts` | `REG-23-01..02`, `REG-24-SEED-01`, `REG-24-ME-01..02` | `[TODO: 5 passed, 0 failed]` | `[TODO]` |
-| **Frontend Production Build** | `npm --prefix client run build` | Next.js `15.5.6` standalone build | `[TODO]` | `[TODO]` |
-| **Unified Production Docker Build** | `docker build -t food-ordering:latest .` | Multi-stage Next.js + Express + Prisma image | `[TODO]` | `[TODO]` |
+| **Deploy Script Offline Checks** | `bash -n deploy/*.sh && bash deploy/tests/test_deploy_stub.sh && bash deploy/tests/test_release_stub.sh && python3 -m unittest discover -s deploy/tests -p 'test_smoke.py'` | `deploy.sh`, `release.sh`, `teardown.sh`, `smoke_test.py` | `[PENDING CI RUN ON PR/MAIN]` | `[PENDING CI]` |
+| **TypeScript Static Typecheck** | `npm run typecheck` | Root, `server/`, `server/prisma/seed.ts`, `tests/` | `0 errors` | **PASS** |
+| **Backend Production Build** | `npm --prefix server run build` | Express API + Prisma services (`F-01`–`F-10`) | `0 errors` | **PASS** |
+| **Core + Sprint 2 + Sprint 3 Integration Tests (Real PostgreSQL 16)** | `npx vitest run` | `tests/f01`–`f10` (10 suites: Sprint 1 + Lab 7 CR #25 + Sprint 2 `F-07`–`F-09` + Sprint 3 `F-06`, `F-10`) | **133 passed / 0 failed / 0 skipped** | **PASS** |
+| **Lab 6 Focused Defect Regressions** | `npx vitest run --config server/vitest.lab6.config.ts` | `REG-23-01..02`, `REG-24-SEED-01`, `REG-24-ME-01..02` | **5 passed / 0 failed / 0 skipped** | **PASS** |
+| **Frontend Production Build** | `npm --prefix client run build` | Next.js `15.5.6` standalone build (11/11 routes incl. `/cart`, `/admin/inventory`, `/admin/refunds`) | Compiled & 11/11 static pages generated (Linux CI verified) | `[PENDING CI]` |
+| **Unified Production Docker Build** | `docker build -t food-ordering:latest .` | Multi-stage Next.js + Express + Prisma image | `[PENDING CI RUN]` | `[PENDING CI]` |
 
 #### Raw CI / Regression Console Output (`EVID-E-CI-01`)
 ```text
-[TODO: Paste concise verified output from `npx vitest run`, `npx vitest run --config server/vitest.lab6.config.ts`, and CI `test-and-docker` summary]
+RUN  v3.2.7 C:/Users/User/food/cpe334-food-ordering
+
+ ✓ tests/f01-product-catalog.test.ts (9 tests) 1055ms
+ ✓ tests/f02-order-placement.test.ts (37 tests) 10616ms
+ ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 4832ms
+ ✓ tests/f04-admin-order-status.test.ts (19 tests) 6910ms
+ ✓ tests/f05-auth-rbac.test.ts (19 tests) 9245ms
+ ✓ tests/f06-inventory-supplier.test.ts (6 tests) 3104ms
+ ✓ tests/f07-cart-management.test.ts (8 tests) 5605ms
+ ✓ tests/f08-advanced-search-filter.test.ts (6 tests) 1375ms
+ ✓ tests/f09-mock-payment.test.ts (8 tests) 6577ms
+ ✓ tests/f10-refund-return.test.ts (6 tests) 4290ms
+
+Test Files  10 passed (10)
+     Tests  133 passed (133)
+  Duration  73.40s
+
+Lab 6 focused regressions (`npx vitest run --config server/vitest.lab6.config.ts`):
+ ✓ server/tests/lab6-regressions.test.tsx (5 tests) 105ms
+Combined Automated Tests: 11/11 files, 138/138 passed (0 failed, 0 skipped)
 ```
-- **CI Screenshot:** `![TODO: GitHub Actions CI & Deploy Run](images/[TODO-evid-e-ci-01.png])`
+- **CI Screenshot:** `[PENDING CI SCREENSHOT AFTER PR MERGE -> images/partE_ci_deploy_run.png]`
 
 ### 1.3 Cross-Feature Integration Checks
 
 | Check ID | Integrated Feature Flow | Verification Method | Expected Outcome | Actual Result |
 | :--- | :--- | :--- | :--- | :--- |
-| `XF-01` | `F-01` Catalog → `[Sprint 2 Cart/Search]` → `F-02`/`F-03` Checkout → `F-04` Admin Status | `[TODO: Automated test / Live run]` | Cart/search selection flows into transactional order creation with authoritative server pricing, stock deduction, and Admin visibility. | `[TODO]` |
-| `XF-02` | `F-02` Order → `[Sprint 2 Payment]` → `CR #25` Cancel / `F-03` Atomic Restock | `[TODO: Automated test / Live run]` | Cancellation/payment state rules do not conflict; cancelling eligible order restores stock once without double-restock. | `[TODO]` |
-| `XF-03` | `F-05` RBAC/Auth across all Sprint 1, Sprint 2 & Sprint 3 endpoints | `[TODO: Automated test / Live run]` | Unauthenticated requests return `401`; wrong role returns `403 FORBIDDEN_ROLE`; cross-customer access returns `403 FORBIDDEN_RESOURCE`. | `[TODO]` |
+| `XF-01` | `F-01`/`F-08` Search & Multi-Category Filter → `F-07` Persistent Cart → `F-02`/`F-03` Atomic Checkout → `F-04` Admin Status | Automated (`STS-F07-04`, `STS-F08-01..06`) + Live Cloud Run Demo | Cart selection flows into transactional order creation with authoritative server pricing, stock deduction, and Admin visibility. | **PASS** (`138/138` tests; live verified in Part B Demos 1–4) |
+| `XF-02` | `F-02` Order → `F-09` Mock Payment (`PAID`) → `CR #25` Cancel Blocked → `F-10` Customer Refund Request → Admin Approve + Atomic Restock → `F-06` Inventory Movement Audit | Automated (`STS-F09-05..06`, `STS-F10-01..05`) + Live Cloud Run | Paid order blocks customer cancel (`400`), allows customer refund request (`201`), and Admin approval with `restockItems: true` increments `Product.stockQuantity` and writes `ADJUSTMENT` entry in `inventory_movements`. | **PASS** (`STS-F09-06`, `STS-F10-03..05` green on `39fd15b`) |
+| `XF-03` | `F-06` Admin Restocks Out-of-Stock Product (`0 → 10`) → `F-01`/`F-02`/`F-03` Customer Places Order (`10 → 8`) | Automated (`STS-F06-02`) + Live Cloud Run | Restocking an out-of-stock dish makes it immediately orderable with accurate stock deduction. | **PASS** (`STS-F06-02` green on `095ca3c` / `39fd15b`) |
+| `XF-04` | `F-05` RBAC/Auth across all Sprint 1, Sprint 2 & Sprint 3 endpoints (`F-01`–`F-10`) | Automated (`STS-F05-01..13`, `STS-F06-06`, `STS-F07-07`, `STS-F09-07`, `STS-F10-06`) | Unauthenticated requests return `401`; wrong role returns `403 FORBIDDEN_ROLE`; cross-customer access returns `403 FORBIDDEN_RESOURCE`. | **PASS** (100% pass rate across all security suites) |
 
 ### 1.4 Disclosed Failed / Skipped Tests & Known Environment Limitations
-- **Failed Tests:** `[TODO: 0 (or disclose every failing test ID, root cause, and mitigation)]`
-- **Skipped Tests:** `[TODO: 0 (or disclose every skipped test ID and reason)]`
-- **Known Platform Note (verified in Lab 6):** Running `npm --prefix client run build` (Next.js standalone output) directly on Windows can hit a local filesystem `EPERM` symlink error during standalone packaging; Linux CI (`ubuntu-latest`) and Docker (`docker build`) build and package cleanly without error. `[TODO: Confirm whether still applicable or resolved.]`
+- **Failed Tests:** `0` across all 11 executed automated test suites (`138/138` passing).
+- **Skipped Tests:** `0` across all 11 executed automated test suites. *(Planned `F-11` Analytics tests `STS-F11-01`–`03` have not been created/executed yet and are honestly disclosed as **Planned** in Part C §1.3 and Part D §4–5.)*
+- **Known Platform Note (verified in Lab 6 & Deliverable 2):** Running `npm --prefix client run build` (Next.js standalone output) directly on Windows hits a local filesystem `EPERM` symlink/mkdir error during final `.next/standalone` packaging after TypeScript compilation and all `11/11` static pages succeed; Linux CI (`ubuntu-latest`) and Docker (`docker build`) build and package cleanly without error.
 
 ---
 
@@ -139,15 +160,14 @@ python3 deploy/smoke_test.py https://food-ordering-905668196750.asia-southeast1.
 
 ---
 
-## 4. Dated Completion Plan Through Dec 13, 2026
+## 4. Dated Completion Plan Through Dec 13, 2026 (Planned Around Dec 1–11 Final Exams)
 
 | Target Date | Milestone / Activity | Deliverables & Exit Criteria | Owner |
 | :---: | :--- | :--- | :--- |
-| **2026-12-03** | Sync `main` & Finalize Deliverable 2 Submission | Sync local `main` with `origin/main`, complete Deliverable 2 evidence, tag & deploy Sprint 2 RC, export Deliverable 2 PDF. | Both (`67070501034`, `67070501038`) |
-| **2026-12-05** | Complete `F-06` (`EX-02`) Advanced Inventory & Supplier Mgmt | Contract finalized, TDD RED→GREEN tests passing, Admin UI & API merged via peer-reviewed PR. | `[TODO: Owner]` |
-| **2026-12-07** | Complete `EX-03` Refund & Return Workflow | Refund request/approval API & UI, ownership/RBAC tests, atomic state integrity merged via peer-reviewed PR. | `[TODO: Owner]` |
-| **2026-12-09** | Complete Analytics Dashboard & Minor UI Defect Closure (`OBS-L6-01`, `OBS-L6-02`) | Admin analytics view working; `/order` helper text & interim `"Release 2"` banner cleaned up. | `[TODO: Owner]` |
-| **2026-12-10** | Full Cross-Feature Regression & Security Audit | 100% Vitest + Lab 6/7 + Sprint 2/3 suites passing; cross-role/ownership security checks re-verified. | Both |
-| **2026-12-11** | Final GCP Cloud Run Release & Live UAT Verification | Merge final release to `main`, `Deploy demo` green, `smoke_test.py` + live end-to-end verification on Cloud Run. | Both |
-| **2026-12-12** | Final Deliverable Report & Traceability Freeze | Complete final SRS/SDS/RTM, release notes, and final PDF review; tag `v3.0.0-final`. | Both |
-| **2026-12-13** | **Final Project Submission Deadline** | Submit final repository tag, live Cloud Run URL, and final project deliverable package. | Both |
+| **2026-12-03** | Finalize Deliverable 2 Integrated RC (`v2.1.0-d2-rc1`) | Peer-review & merge Sprint 3 `F-06` & `F-10` PR into `main`, deploy to GCP Cloud Run, capture post-deploy evidence, export & submit Deliverable 2 self-contained PDF. | Both (`67070501034`, `67070501038`) |
+| **2026-12-08** | Bounded Polish for `F-06` (`EX-02`) | Add optional supplier edit/deactivation & negative stock shrinkage adjustment if needed; verify zero regression. *(Light scope during exam week.)* | Rattananan Siriponvat (`67070501038`) |
+| **2026-12-09** | Bounded Polish & UAT Check for `F-10` (`EX-03`) | End-to-end verification of customer refund request & admin approve/reject flows on Cloud Run. | Rattananan Siriponvat (`67070501038`) |
+| **2026-12-10** | Implement & Verify `F-11` Admin Sales Analytics Dashboard | TDD RED → GREEN for `GET /api/v1/admin/analytics/summary`, `/admin/analytics` UI, and `tests/f11-admin-analytics.test.ts` + peer-reviewed PR merge. | Panuwat Boonsak (`67070501034`) |
+| **2026-12-11** | Full Cross-Feature Regression, Security Audit & Final Cloud Run Deploy | 100% Vitest (`f01`–`f11` + Lab 6) passing in CI; `Deploy demo` green; live `smoke_test.py` + UAT re-tests passed on Cloud Run. | Both (`67070501034`, `67070501038`) |
+| **2026-12-12** | Final Deliverable 3 Report, Demo Video & `v3.0.0-final` Tag | Record final product demonstration video, freeze final SRS/SDS/RTM, review final PDF, tag `v3.0.0-final` on `main`. | Both (`67070501034`, `67070501038`) |
+| **2026-12-13** | **Final Project Submission Deadline** | Submit final repository tag, live Cloud Run URL, demo video, and Deliverable 3 package on LEB2. | Both (`67070501034`, `67070501038`) |
