@@ -31,8 +31,8 @@
 | **GitHub Repository URL** | <https://github.com/supxrpoxm/cpe334-food-ordering> |
 | **Default Branch** | `main` (protected via branch ruleset requiring PR + `test-and-docker` status check) |
 | **Sprint 1 Accepted Tag / Commit** | Tag `v1.0.0-sprint1` → `011fa42492f2cf5805a5da34f11392a6e7ed3da3` (`011fa42`, Merge PR #9: `release: integrate Sprint 1 into main`)<br>*(Lab 6 Independent UAT Accepted Sprint 1 Release by `TH-040 Pun&Ice`: `09c173b6bd4b5c78af74ef83c828a81c828bb55` / Cloud Run revision `food-ordering-00013-7xn`, Deploy run `#46121352266`)* |
-| **Current Candidate Commit on `main`** | `69e67abad54686a38a1d8739c0261cf818b5550f` (`69e67ab`, `docs(lab7): finalize Lab 7 report...`)<br>*(Application code, Prisma schema, migrations, Dockerfile, and tests are identical to Lab 7 CR #25 PR #26 merge commit `f84d19a889f2054bdec02d57f64291b9f9dd3280`)* |
-| **Sprint 2 Release Tag / Commit** | `[TODO: Tag & full 40-char commit SHA after Sprint 2 merge to main]` |
+| **Current Candidate Commit on `main`** | `d8bdcb9b748b3263beb4ab26cf7986dbd66af3d4` (`d8bdcb9`, tagged `v2.0.0-sprint2`; integrated Sprint 2 code merge `644555fbb659bca703499e4e6673b335b9efaca6` from PRs #30, #31, #32) |
+| **Sprint 2 Release Tag / Commit** | Tag `v2.0.0-sprint2` → `d8bdcb9b748b3263beb4ab26cf7986dbd66af3d4` (`d8bdcb9`, *"Sprint 2 Accepted Release (F-07, F-08, F-09)"*; merges PR #30 `7f4962b`, PR #31 `b6bbeb0`, PR #32 `644555f`) |
 | **Final Submitted Tag / Commit on `main`** | `[TODO: Final Deliverable 2 Tag & full 40-char commit SHA on main]` |
 | **Deployed GCP Application URL** | <https://food-ordering-905668196750.asia-southeast1.run.app> |
 | **GCP Project / Service / Region** | Project `cpe334-th-048-p4` · Cloud Run Service `food-ordering` · Migration Job `food-ordering-migrate` · Region `asia-southeast1` |
