@@ -287,9 +287,29 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 
 ### 2.1 `F-07` Persistent Cart Management (`tests/f07-cart-management.test.ts`)
 - **Linked Issue / PR:** [#27](https://github.com/supxrpoxm/cpe334-food-ordering/issues/27) / `[TODO: PR #YY]`
-- **TDD RED Commit:** `[TODO: commit SHA]` · **Command:** `npx vitest run tests/f07-cart-management.test.ts`
+- **Branch:** `feat/f07-sprint2`
+- **TDD RED Commit:** `cbac795824cf6f4db34ab5b637bac0ea4a20bd9b` (`cbac795`, `test(f07): add failing STS tests for F-07 (TDD red)`) · **Command:** `npx vitest run` (against local PostgreSQL `food-ordering-db` on `localhost:5433`, 2026-12-02 23:22 ICT)
   ```text
-  [TODO: Paste failing Vitest RED output for STS-F07-01..08 before implementation]
+  RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
+
+   ✓ tests/f05-auth-rbac.test.ts (19 tests) 3994ms
+   ✓ tests/f02-order-placement.test.ts (37 tests) 3479ms
+   ❯ tests/f07-cart-management.test.ts (8 tests | 8 failed) 1560ms
+     × STS-F07-01 adds/increments cart items, persists in DB, and serves server-computed totals -> expected [ 200, 201 ] to include 404
+     × STS-F07-02 updates item quantity, removes a single item, handles missing cart items, and clears cart -> expected [ 200, 201 ] to include 404
+     × STS-F07-03 rejects invalid quantities, over-stock, inactive/unknown products, and client-supplied prices -> expected 404 to be 400
+     × STS-F07-04 atomically checks out cart using live DB prices, decrements stock, and clears cart -> expected [ 200, 201 ] to include 404
+     × STS-F07-05 rolls back checkout completely on insufficient stock or DB failure while keeping cart intact -> expected [ 200, 201 ] to include 404
+     × STS-F07-06 rejects checkout of an empty cart with 400 EMPTY_CART -> expected 404 to be 400
+     × STS-F07-07 enforces 401 for unauthenticated/invalid tokens, 403 FORBIDDEN_ROLE for Admin, and per-customer isolation -> expected [ 200, 201 ] to include 404
+     × STS-F07-08 prevents duplicate orders and double stock deduction on concurrent cart checkout -> expected [ 200, 201 ] to include 404
+   ✓ tests/f04-admin-order-status.test.ts (19 tests) 2817ms
+   ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 1565ms
+   ✓ tests/f01-product-catalog.test.ts (9 tests) 256ms
+
+   Test Files  1 failed | 5 passed (6)
+        Tests  8 failed | 99 passed (107)
+     Duration  20.31s
   ```
 - **TDD GREEN Commit:** `[TODO: commit SHA]` · **Command:** `npx vitest run`
   ```text
@@ -378,7 +398,7 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 | Stage | Artifact / Link | Author / Reviewer | Date & Commit SHA | Substantive Summary |
 | :--- | :--- | :--- | :--- | :--- |
 | **1. GitHub Issue** | [#27](https://github.com/supxrpoxm/cpe334-food-ordering/issues/27) | Panuwat (`@supxrpoxm`) | 2026-12-02 | `F-07` (`FR-04`, `BR-04`, `NFR-01`, `NFR-02`) contract & AC-F07-01..06 |
-| **2. Branch & TDD RED** | `[TODO: feat/sprint2-cart-management]` | `[TODO]` | `[TODO: RED SHA]` | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`) failing before implementation |
+| **2. Branch & TDD RED** | `feat/f07-sprint2` | Panuwat (`@supxrpoxm`) | 2026-12-02 · `cbac795` (`cbac795824cf6f4db34ab5b637bac0ea4a20bd9b`) | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`) failed RED (8 failed / 99 existing passed) before implementation |
 | **3. Implementation & GREEN** | `[TODO: PR #YY URL]` | `[TODO]` | `[TODO: GREEN SHA]` | Additive `cart_items` migration, `cartService.ts`, `cartRoutes.ts`, `/cart` UI; all tests GREEN |
 | **4. Substantive Peer Review** | `[TODO: PR #YY review link]` | `[TODO: Teammate reviewer]` | `[TODO]` | `[TODO: Specific technical review feedback & resolution (e.g., transaction atomicity, rollback, stock boundary)]` |
 | **5. CI Check & Merge** | `[TODO: CI run URL & merge commit]` | `[TODO]` | `[TODO: merge SHA]` | `test-and-docker` green; PR merged into `main` |
