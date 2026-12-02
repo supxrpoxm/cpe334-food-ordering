@@ -287,13 +287,48 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 
 ### 2.1 `F-07` Persistent Cart Management (`tests/f07-cart-management.test.ts`)
 - **Linked Issue / PR:** [#27](https://github.com/supxrpoxm/cpe334-food-ordering/issues/27) / `[TODO: PR #YY]`
-- **TDD RED Commit:** `[TODO: commit SHA]` · **Command:** `npx vitest run tests/f07-cart-management.test.ts`
+- **Branch:** `feat/f07-sprint2`
+- **TDD RED Commit:** `cbac795824cf6f4db34ab5b637bac0ea4a20bd9b` (`cbac795`, `test(f07): add failing STS tests for F-07 (TDD red)`) · **Command:** `npx vitest run` (against local PostgreSQL `food-ordering-db` on `localhost:5433`, 2026-12-02 23:22 ICT)
   ```text
-  [TODO: Paste failing Vitest RED output for STS-F07-01..08 before implementation]
+  RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
+
+   ✓ tests/f05-auth-rbac.test.ts (19 tests) 3994ms
+   ✓ tests/f02-order-placement.test.ts (37 tests) 3479ms
+   ❯ tests/f07-cart-management.test.ts (8 tests | 8 failed) 1560ms
+     × STS-F07-01 adds/increments cart items, persists in DB, and serves server-computed totals -> expected [ 200, 201 ] to include 404
+     × STS-F07-02 updates item quantity, removes a single item, handles missing cart items, and clears cart -> expected [ 200, 201 ] to include 404
+     × STS-F07-03 rejects invalid quantities, over-stock, inactive/unknown products, and client-supplied prices -> expected 404 to be 400
+     × STS-F07-04 atomically checks out cart using live DB prices, decrements stock, and clears cart -> expected [ 200, 201 ] to include 404
+     × STS-F07-05 rolls back checkout completely on insufficient stock or DB failure while keeping cart intact -> expected [ 200, 201 ] to include 404
+     × STS-F07-06 rejects checkout of an empty cart with 400 EMPTY_CART -> expected 404 to be 400
+     × STS-F07-07 enforces 401 for unauthenticated/invalid tokens, 403 FORBIDDEN_ROLE for Admin, and per-customer isolation -> expected [ 200, 201 ] to include 404
+     × STS-F07-08 prevents duplicate orders and double stock deduction on concurrent cart checkout -> expected [ 200, 201 ] to include 404
+   ✓ tests/f04-admin-order-status.test.ts (19 tests) 2817ms
+   ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 1565ms
+   ✓ tests/f01-product-catalog.test.ts (9 tests) 256ms
+
+   Test Files  1 failed | 5 passed (6)
+        Tests  8 failed | 99 passed (107)
+     Duration  20.31s
   ```
-- **TDD GREEN Commit:** `[TODO: commit SHA]` · **Command:** `npx vitest run`
+- **TDD GREEN Commit:** `feat(f07): implement F-07 and pass STS verification` on `feat/f07-sprint2` · **Commands:** `npx vitest run`, `npx vitest run --config server/vitest.lab6.config.ts`, `npm run typecheck`, `npm --prefix server run build`, `npm --prefix client run build` (2026-12-02 23:33 ICT)
   ```text
-  [TODO: Paste passing Vitest GREEN output showing f01-f05 + f07 passing]
+  RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
+
+   ✓ tests/f02-order-placement.test.ts (37 tests) 3775ms
+   ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 1555ms
+   ✓ tests/f04-admin-order-status.test.ts (19 tests) 2793ms
+   ✓ tests/f07-cart-management.test.ts (8 tests) 1866ms
+   ✓ tests/f05-auth-rbac.test.ts (19 tests) 3769ms
+   ✓ tests/f01-product-catalog.test.ts (9 tests) 253ms
+
+   Test Files  6 passed (6)
+        Tests  107 passed (107)
+     Duration  20.21s
+
+  Lab 6 focused regressions (`server/vitest.lab6.config.ts`): 1 file passed, 5 passed (5)
+  Combined automated tests: 7/7 files, 112/112 passed (0 failed, 0 skipped)
+  Builds: `npm run typecheck` PASS · `npm --prefix server run build` PASS · `npm --prefix client run build` PASS (9/9 pages incl. `/cart`)
   ```
 
 ### 2.2 `F-08` Advanced Search & Multi-Category Filter (`tests/f08-advanced-search-filter.test.ts`)
@@ -324,7 +359,7 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 
 | Feature ID | AC | Implementation | Executed Verification | Result | Accepted Release |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **F-07** | `AC-F07-01`–`06` | `[TODO: server/src/routes/cartRoutes.ts, server/src/services/cartService.ts, client/app/cart/page.tsx, migration, commit SHA]` | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`) + live demo | `[TODO: PASS (8/8)]` | `[TODO: Tag / commit SHA / Cloud Run revision]` |
+| **F-07** | `AC-F07-01`–`06` | `server/prisma/schema.prisma` (`CartItem`), `migrations/20261202000000_add_cart_items/migration.sql`, `server/src/services/orderService.ts` (`createOrderInTransaction`), `cartService.ts`, `cartRoutes.ts`, `app.ts`, `client/app/cart/page.tsx`, `products/page.tsx`, `auth-header.tsx`, `order/page.tsx` (`OBS-L6-01` fix) | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`), `f01`–`f05` regression, Lab 6 regressions, `typecheck`, server & client production builds | **PASS** (`8/8` F-07; `107/107` integration + `5/5` Lab 6; builds green) | `feat/f07-sprint2` *(pending PR merge & GCP release)* |
 | **F-08** | `AC-F08-01`–`05` | `[TODO: server/src/routes/productRoutes.ts, client/app/products/page.tsx, commit SHA]` | `tests/f08-advanced-search-filter.test.ts` (`STS-F08-01`–`06`) + `f01` regression | `[TODO: PASS (6/6)]` | `[TODO: Tag / commit SHA / Cloud Run revision]` |
 | **F-09** | `AC-F09-01`–`06` | `[TODO: server/src/services/mockPaymentGateway.ts, paymentService.ts, orderRoutes.ts, client/app/orders/[id]/page.tsx, migration, commit SHA]` | `tests/f09-mock-payment.test.ts` (`STS-F09-01`–`08`) + live demo | `[TODO: PASS (8/8)]` | `[TODO: Tag / commit SHA / Cloud Run revision]` |
 
@@ -378,8 +413,8 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 | Stage | Artifact / Link | Author / Reviewer | Date & Commit SHA | Substantive Summary |
 | :--- | :--- | :--- | :--- | :--- |
 | **1. GitHub Issue** | [#27](https://github.com/supxrpoxm/cpe334-food-ordering/issues/27) | Panuwat (`@supxrpoxm`) | 2026-12-02 | `F-07` (`FR-04`, `BR-04`, `NFR-01`, `NFR-02`) contract & AC-F07-01..06 |
-| **2. Branch & TDD RED** | `[TODO: feat/sprint2-cart-management]` | `[TODO]` | `[TODO: RED SHA]` | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`) failing before implementation |
-| **3. Implementation & GREEN** | `[TODO: PR #YY URL]` | `[TODO]` | `[TODO: GREEN SHA]` | Additive `cart_items` migration, `cartService.ts`, `cartRoutes.ts`, `/cart` UI; all tests GREEN |
+| **2. Branch & TDD RED** | `feat/f07-sprint2` | Panuwat (`@supxrpoxm`) | 2026-12-02 · `cbac795` (`cbac795824cf6f4db34ab5b637bac0ea4a20bd9b`) | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`) failed RED (8 failed / 99 existing passed) before implementation |
+| **3. Implementation & GREEN** | `feat/f07-sprint2` / `[TODO: PR #YY URL]` | Panuwat (`@supxrpoxm`) | 2026-12-02 · `feat(f07): implement F-07 and pass STS verification` | Additive `cart_items` migration, `cartService.ts`, `cartRoutes.ts`, `/cart` UI, `OBS-L6-01` cleanup; `107/107` + `5/5` tests & builds GREEN |
 | **4. Substantive Peer Review** | `[TODO: PR #YY review link]` | `[TODO: Teammate reviewer]` | `[TODO]` | `[TODO: Specific technical review feedback & resolution (e.g., transaction atomicity, rollback, stock boundary)]` |
 | **5. CI Check & Merge** | `[TODO: CI run URL & merge commit]` | `[TODO]` | `[TODO: merge SHA]` | `test-and-docker` green; PR merged into `main` |
 

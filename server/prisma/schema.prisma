@@ -33,6 +33,7 @@ model User {
   updatedAt     DateTime             @updatedAt @map("updated_at")
   orders        Order[]
   statusChanges OrderStatusHistory[]
+  cartItems     CartItem[]
 
   @@map("users")
 }
@@ -56,6 +57,7 @@ model Product {
   categoryId    String?     @map("category_id")
   category      Category?   @relation(fields: [categoryId], references: [id])
   orderItems    OrderItem[]
+  cartItems     CartItem[]
   createdAt     DateTime    @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
 
@@ -102,4 +104,19 @@ model OrderStatusHistory {
   createdAt      DateTime     @default(now()) @map("created_at")
 
   @@map("order_status_history")
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id")
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@map("cart_items")
 }

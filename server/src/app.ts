@@ -5,6 +5,7 @@ import { ApiError } from './lib/errors';
 import { prisma } from './lib/prisma';
 import adminOrderRoutes from './routes/adminOrderRoutes';
 import authRoutes from './routes/authRoutes';
+import cartRoutes from './routes/cartRoutes';
 import orderRoutes from './routes/orderRoutes';
 import productRoutes from './routes/productRoutes';
 
@@ -35,6 +36,8 @@ app.get('/', (_req, res) =>
 app.use('/api/auth', authRoutes);
 app.use('/api/v1/products', productRoutes);
 app.use('/api/products', productRoutes);
+app.use('/api/cart', cartRoutes);
+app.use('/api/v1/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/v1/admin/orders', adminOrderRoutes);
 
