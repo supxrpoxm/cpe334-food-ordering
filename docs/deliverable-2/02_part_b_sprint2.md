@@ -333,9 +333,28 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 
 ### 2.2 `F-08` Advanced Search & Multi-Category Filter (`tests/f08-advanced-search-filter.test.ts`)
 - **Linked Issue / PR:** [#28](https://github.com/supxrpoxm/cpe334-food-ordering/issues/28) / `[TODO: PR #YY]`
-- **TDD RED Commit:** `[TODO: commit SHA]` · **Command:** `npx vitest run tests/f08-advanced-search-filter.test.ts`
+- **Branch:** `feat/f08-sprint2`
+- **TDD RED Commit:** `bc05c807bcda4e4349d06c73d87779d6265cfbfa` (`bc05c80`, `test(f08): add failing STS tests for F-08 (TDD red)`) · **Command:** `npx vitest run` (against local PostgreSQL `food-ordering-db` on `localhost:5433`, 2026-12-02 23:48 ICT)
   ```text
-  [TODO: Paste failing Vitest RED output for STS-F08-01..06 before implementation]
+  RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
+
+   ✓ tests/f02-order-placement.test.ts (37 tests) 3640ms
+   ✓ tests/f05-auth-rbac.test.ts (19 tests) 3724ms
+   ✓ tests/f04-admin-order-status.test.ts (19 tests) 2785ms
+   ✓ tests/f07-cart-management.test.ts (8 tests) 1868ms
+   ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 1547ms
+   ❯ tests/f08-advanced-search-filter.test.ts (6 tests | 6 failed) 344ms
+     × STS-F08-01 multi-category filter -> Chicken Pad Thai (Noodles) not excluded
+     × STS-F08-02 description search + inStock + price range -> expected [] to have length 1
+     × STS-F08-03 sort modes + limit clamp -> expected ['89.00', '79.00'] to equal ['40.00', '45.00']
+     × STS-F08-04 /products/categories active-only counts -> expected 404 to be 200
+     × STS-F08-05 invalid sort/price/inStock -> expected 200 to be 400
+     × STS-F08-06 public/role read access & filter metadata -> expected 404 to be 200
+   ✓ tests/f01-product-catalog.test.ts (9 tests) 264ms
+
+   Test Files  1 failed | 6 passed (7)
+        Tests  6 failed | 107 passed (113)
+     Duration  20.62s
   ```
 - **TDD GREEN Commit:** `[TODO: commit SHA]` · **Command:** `npx vitest run`
   ```text
