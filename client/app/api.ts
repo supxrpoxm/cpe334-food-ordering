@@ -4,6 +4,10 @@ export type PaginationMeta = { page: number; limit: number; totalItems: number; 
 export type Order = { id: string; userId: string; status: string; totalAmount: string; createdAt: string; items: { productId: string; quantity: number; unitPrice: string }[] };
 export type CartItem = { id: string; productId: string; name: string; unitPrice: string; stockQuantity: number; quantity: number; lineTotal: string; inStock: boolean };
 export type CartSummary = { items: CartItem[]; itemCount: number; totalAmount: string };
+export type PaymentMethod = 'MOCK_CARD' | 'MOCK_PROMPTPAY';
+export type PaymentScenario = 'APPROVE' | 'DECLINE';
+export type PaymentRecord = { id: string; orderId: string; providerRef: string; method: PaymentMethod; amount: string; status: 'SUCCEEDED' | 'FAILED'; failureReason: string | null; createdAt: string };
+export type PayOrderResponse = { paymentId: string; orderId: string; providerRef: string; method: PaymentMethod; amount: string; paymentStatus: 'SUCCEEDED' | 'FAILED'; orderStatus: string; createdAt: string };
 export class ApiRequestError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);

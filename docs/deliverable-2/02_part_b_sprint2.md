@@ -379,13 +379,52 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 
 ### 2.3 `F-09` Mock Payment Gateway Integration (`tests/f09-mock-payment.test.ts`)
 - **Linked Issue / PR:** [#29](https://github.com/supxrpoxm/cpe334-food-ordering/issues/29) / `[TODO: PR #YY]`
-- **TDD RED Commit:** `[TODO: commit SHA]` · **Command:** `npx vitest run tests/f09-mock-payment.test.ts`
+- **Branch:** `feat/f09-sprint2`
+- **TDD RED Commit:** `878648ccedefd125a2dadbe22da1ad02b82327f4` (`878648c`, `test(f09): add failing STS tests for F-09 (TDD red)`) · **Command:** `npx vitest run` (against local PostgreSQL `food-ordering-db` on `localhost:5433`, 2026-12-03 00:08 ICT)
   ```text
-  [TODO: Paste failing Vitest RED output for STS-F09-01..08 before implementation]
+  RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
+
+   ✓ tests/f05-auth-rbac.test.ts (19 tests) 3830ms
+   ✓ tests/f02-order-placement.test.ts (37 tests) 3500ms
+   ✓ tests/f04-admin-order-status.test.ts (19 tests) 2783ms
+   ✓ tests/f07-cart-management.test.ts (8 tests) 1873ms
+   ❯ tests/f09-mock-payment.test.ts (8 tests | 8 failed) 1672ms
+     × STS-F09-01 approved settlement -> expected 404 to be 200
+     × STS-F09-02 declined payment -> expected 404 to be 402
+     × STS-F09-03 forged amount / validation -> expected 404 to be 400
+     × STS-F09-04 already-PAID & non-PENDING guard -> expected 404 to be 409
+     × STS-F09-05 idempotency & concurrency -> expected 404 to be 200
+     × STS-F09-06 payment history & post-payment lifecycle -> expected 404 to be 200
+     × STS-F09-07 RBAC & ownership isolation -> expected 404 to be 403
+     × STS-F09-08 DB failure rollback -> expected 404 to be 500
+   ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 1516ms
+   ✓ tests/f01-product-catalog.test.ts (9 tests) 261ms
+   ✓ tests/f08-advanced-search-filter.test.ts (6 tests) 380ms
+
+   Test Files  1 failed | 7 passed (8)
+        Tests  8 failed | 113 passed (121)
+     Duration  22.78s
   ```
-- **TDD GREEN Commit:** `[TODO: commit SHA]` · **Command:** `npx vitest run`
+- **TDD GREEN Commit:** `feat(f09): implement F-09 and pass STS verification` on `feat/f09-sprint2` · **Commands:** `npx vitest run`, `npx vitest run --config server/vitest.lab6.config.ts`, `npm run typecheck`, `npm --prefix server run build`, `npm --prefix client run build` (2026-12-03 00:16 ICT)
   ```text
-  [TODO: Paste passing Vitest GREEN output showing all suites passing]
+  RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
+
+   ✓ tests/f09-mock-payment.test.ts (8 tests) 2291ms
+   ✓ tests/f05-auth-rbac.test.ts (19 tests) 3726ms
+   ✓ tests/f02-order-placement.test.ts (37 tests) 3497ms
+   ✓ tests/f04-admin-order-status.test.ts (19 tests) 2911ms
+   ✓ tests/f07-cart-management.test.ts (8 tests) 2223ms
+   ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 1756ms
+   ✓ tests/f08-advanced-search-filter.test.ts (6 tests) 490ms
+   ✓ tests/f01-product-catalog.test.ts (9 tests) 366ms
+
+   Test Files  8 passed (8)
+        Tests  121 passed (121)
+     Duration  25.01s
+
+  Lab 6 focused regressions (`server/vitest.lab6.config.ts`): 1 file passed, 5 passed (5)
+  Combined automated tests: 9/9 files, 126/126 passed (0 failed, 0 skipped)
+  Builds: `npm run typecheck` PASS · `npm --prefix server run build` PASS · `npm --prefix client run build` PASS (9/9 pages incl. `/orders/[id]`)
   ```
 
 ---
@@ -395,8 +434,8 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 | Feature ID | AC | Implementation | Executed Verification | Result | Accepted Release |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **F-07** | `AC-F07-01`–`06` | `server/prisma/schema.prisma` (`CartItem`), `migrations/20261202000000_add_cart_items/migration.sql`, `server/src/services/orderService.ts` (`createOrderInTransaction`), `cartService.ts`, `cartRoutes.ts`, `app.ts`, `client/app/cart/page.tsx`, `products/page.tsx`, `auth-header.tsx`, `order/page.tsx` (`OBS-L6-01` fix) | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`), `f01`–`f05` regression, Lab 6 regressions, `typecheck`, server & client production builds | **PASS** (`8/8` F-07; `107/107` integration + `5/5` Lab 6; builds green) | Merged PR #30 (`7f4962b` on `main`) |
-| **F-08** | `AC-F08-01`–`05` | `server/src/routes/productRoutes.ts` (multi-category, `name`+`description` search, `inStock`/`minPrice`/`maxPrice`/`sort` validation, `Promise.all` count+query, `/categories` route), `client/app/api.ts`, `client/app/products/page.tsx` (search/filter/sort/pagination UI & `OBS-L6-02` banner cleanup); no DB migration required | `tests/f08-advanced-search-filter.test.ts` (`STS-F08-01`–`06`), `f01`–`f05` + `f07` regression, Lab 6 regressions, `typecheck`, server & client production builds | **PASS** (`6/6` F-08; `113/113` integration + `5/5` Lab 6; builds green) | `feat/f08-sprint2` *(pending PR merge & GCP release)* |
-| **F-09** | `AC-F09-01`–`06` | `[TODO: server/src/services/mockPaymentGateway.ts, paymentService.ts, orderRoutes.ts, client/app/orders/[id]/page.tsx, migration, commit SHA]` | `tests/f09-mock-payment.test.ts` (`STS-F09-01`–`08`) + live demo | `[TODO: PASS (8/8)]` | `[TODO: Tag / commit SHA / Cloud Run revision]` |
+| **F-08** | `AC-F08-01`–`05` | `server/src/routes/productRoutes.ts` (multi-category, `name`+`description` search, `inStock`/`minPrice`/`maxPrice`/`sort` validation, `Promise.all` count+query, `/categories` route), `client/app/api.ts`, `client/app/products/page.tsx` (search/filter/sort/pagination UI & `OBS-L6-02` banner cleanup); no DB migration required | `tests/f08-advanced-search-filter.test.ts` (`STS-F08-01`–`06`), `f01`–`f05` + `f07` regression, Lab 6 regressions, `typecheck`, server & client production builds | **PASS** (`6/6` F-08; `113/113` integration + `5/5` Lab 6; builds green) | Merged PR #31 (`b6bbeb0` on `main`) |
+| **F-09** | `AC-F09-01`–`06` | `server/prisma/schema.prisma` (`Payment`, `PaymentStatus`, `PaymentMethod`), `migrations/20261203000000_add_payments/migration.sql`, `server/src/services/mockPaymentGateway.ts`, `paymentService.ts`, `orderRoutes.ts`, `client/app/api.ts`, `orders/order-confirmation-summary.tsx`, `orders/[id]/page.tsx` | `tests/f09-mock-payment.test.ts` (`STS-F09-01`–`08`), full `f01`–`f08` regression, Lab 6 regressions, `typecheck`, server & client production builds | **PASS** (`8/8` F-09; `121/121` integration + `5/5` Lab 6; builds green) | `feat/f09-sprint2` *(pending PR merge & GCP release)* |
 
 ---
 
@@ -460,8 +499,8 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 | Stage | Artifact / Link | Author / Reviewer | Date & Commit SHA | Substantive Summary |
 | :--- | :--- | :--- | :--- | :--- |
 | **1. GitHub Issue** | [#29](https://github.com/supxrpoxm/cpe334-food-ordering/issues/29) | Panuwat (`@supxrpoxm`) | 2026-12-02 | `F-09` (`FR-06`, `BR-05`, `EX-01`, `NFR-01`, `NFR-02`) contract & AC-F09-01..06 |
-| **2. Branch & TDD RED** | `[TODO: feat/sprint2-mock-payment]` | `[TODO]` | `[TODO: RED SHA]` | `tests/f09-mock-payment.test.ts` (`STS-F09-01`–`08`) failing before implementation |
-| **3. Implementation & GREEN** | `[TODO: PR #YY URL]` | `[TODO]` | `[TODO: GREEN SHA]` | Additive `payments` migration, `mockPaymentGateway.ts`, `paymentService.ts`, `/orders/[id]` payment UI; all tests GREEN |
+| **2. Branch & TDD RED** | `feat/f09-sprint2` | Panuwat (`@supxrpoxm`) | 2026-12-03 · `878648c` (`878648ccedefd125a2dadbe22da1ad02b82327f4`) | `tests/f09-mock-payment.test.ts` (`STS-F09-01`–`08`) failed RED (8 failed / 113 existing passed) before implementation |
+| **3. Implementation & GREEN** | `feat/f09-sprint2` / `[TODO: PR #YY URL]` | Panuwat (`@supxrpoxm`) | 2026-12-03 · `feat(f09): implement F-09 and pass STS verification` | Additive `payments` migration, `mockPaymentGateway.ts`, `paymentService.ts`, `/orders/[id]` payment UI; `121/121` + `5/5` tests & builds GREEN |
 | **4. Substantive Peer Review** | `[TODO: PR #YY review link]` | `[TODO: Teammate reviewer]` | `[TODO]` | `[TODO: Specific technical review feedback & resolution (e.g., idempotency key, pay-vs-cancel concurrency guard, server-authoritative amount)]` |
 | **5. CI Check & Merge** | `[TODO: CI run URL & merge commit]` | `[TODO]` | `[TODO: merge SHA]` | `test-and-docker` green; PR merged into `main` |
 

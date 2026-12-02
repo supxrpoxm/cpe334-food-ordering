@@ -23,6 +23,16 @@ enum OrderStatus {
   SHIPPED
 }
 
+enum PaymentStatus {
+  SUCCEEDED
+  FAILED
+}
+
+enum PaymentMethod {
+  MOCK_CARD
+  MOCK_PROMPTPAY
+}
+
 model User {
   id            String               @id @default(uuid())
   email         String               @unique
@@ -34,6 +44,7 @@ model User {
   orders        Order[]
   statusChanges OrderStatusHistory[]
   cartItems     CartItem[]
+  payments      Payment[]
 
   @@map("users")
 }
@@ -75,6 +86,7 @@ model Order {
   status      OrderStatus          @default(PENDING)
   items       OrderItem[]
   history     OrderStatusHistory[]
+  payments    Payment[]
   createdAt   DateTime             @default(now()) @map("created_at")
   updatedAt   DateTime             @updatedAt @map("updated_at")
 
@@ -119,4 +131,23 @@ model CartItem {
   @@unique([userId, productId])
   @@index([userId])
   @@map("cart_items")
+}
+
+model Payment {
+  id             String        @id @default(uuid())
+  orderId        String        @map("order_id")
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId         String        @map("user_id")
+  user           User          @relation(fields: [userId], references: [id])
+  method         PaymentMethod
+  status         PaymentStatus
+  amount         Decimal       @db.Decimal(10, 2)
+  providerRef    String        @unique @map("provider_ref")
+  idempotencyKey String?       @map("idempotency_key")
+  failureReason  String?       @map("failure_reason")
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  @@unique([orderId, idempotencyKey])
+  @@index([orderId])
+  @@map("payments")
 }
