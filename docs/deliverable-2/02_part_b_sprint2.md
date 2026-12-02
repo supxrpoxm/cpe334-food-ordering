@@ -10,8 +10,8 @@
 
 | Version | Date | Scope / Affected Features | Summary of Contract Changes | Author / Reviewer | Status |
 | :--- | :---: | :--- | :--- | :--- | :---: |
-| `v2.0.0-draft` | 2026-12-02 | `F-07` (#27), `F-08` (#28), `F-09` (#29) | Initial complete pre-implementation Sprint 2 contracts drafted against Sprint 1 + Lab 7 CR #25 baseline (`69e67ab`) and linked to GitHub Issues #27, #28, and #29; defines SDS workflows, UI/API/Data deltas, validation/error/RBAC boundaries, numbered ACs, STS matrices, and Sprint 2 DoD. | Panuwat (`67070501034`) / Rattananan (`67070501038`) | Pre-Implementation (Issues #27–#29 Linked; Ready for Peer Review & TDD RED) |
-| `[TODO: v2.0.1]` | `[TODO]` | `[TODO]` | `[TODO: Record any contract amendments discovered during PR review or TDD RED/GREEN execution]` | `[TODO]` | `[TODO]` |
+| `v2.0.0-draft` | 2026-12-02 | `F-07` (#27), `F-08` (#28), `F-09` (#29) | Initial complete pre-implementation Sprint 2 contracts drafted against Sprint 1 + Lab 7 CR #25 baseline (`69e67ab`) and linked to GitHub Issues #27, #28, and #29; defines SDS workflows, UI/API/Data deltas, validation/error/RBAC boundaries, numbered ACs, STS matrices, and Sprint 2 DoD. | Panuwat (`67070501034`) / Rattananan (`67070501038`) | Superseded by `v2.0.0-sprint2` |
+| `v2.0.0-sprint2` | 2026-12-03 | `F-07` (PR #30), `F-08` (PR #31), `F-09` (PR #32) | All three Sprint 2 contracts implemented via TDD RED → GREEN, peer-reviewed and approved by `@helloiamyok`, merged onto `main` (`7f4962b`, `b6bbeb0`, `644555f`), verified integrated (`121/121` integration + `5/5` Lab 6 tests, builds green), and tagged `v2.0.0-sprint2`. | Panuwat (`67070501034`) / Rattananan (`67070501038`) | Accepted Release (`v2.0.0-sprint2`) |
 
 ---
 
@@ -286,7 +286,7 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 > Populate with actual commit SHAs and Vitest console outputs once implementation begins on feature branches.
 
 ### 2.1 `F-07` Persistent Cart Management (`tests/f07-cart-management.test.ts`)
-- **Linked Issue / PR:** [#27](https://github.com/supxrpoxm/cpe334-food-ordering/issues/27) / `[TODO: PR #YY]`
+- **Linked Issue / PR:** [#27](https://github.com/supxrpoxm/cpe334-food-ordering/issues/27) / [PR #30](https://github.com/supxrpoxm/cpe334-food-ordering/pull/30) (Merged `7f4962b04fa4ff13f7ade9c4f32afbf4dea211fa`)
 - **Branch:** `feat/f07-sprint2`
 - **TDD RED Commit:** `cbac795824cf6f4db34ab5b637bac0ea4a20bd9b` (`cbac795`, `test(f07): add failing STS tests for F-07 (TDD red)`) · **Command:** `npx vitest run` (against local PostgreSQL `food-ordering-db` on `localhost:5433`, 2026-12-02 23:22 ICT)
   ```text
@@ -311,7 +311,7 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
         Tests  8 failed | 99 passed (107)
      Duration  20.31s
   ```
-- **TDD GREEN Commit:** `feat(f07): implement F-07 and pass STS verification` on `feat/f07-sprint2` · **Commands:** `npx vitest run`, `npx vitest run --config server/vitest.lab6.config.ts`, `npm run typecheck`, `npm --prefix server run build`, `npm --prefix client run build` (2026-12-02 23:33 ICT)
+- **TDD GREEN Commit:** `16d7e21` (`feat(f07): implement F-07 and pass STS verification`, merged in `7f4962b`) · **Commands:** `npx vitest run`, `npx vitest run --config server/vitest.lab6.config.ts`, `npm run typecheck`, `npm --prefix server run build`, `npm --prefix client run build` (2026-12-02 23:33 ICT)
   ```text
   RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
 
@@ -332,7 +332,7 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
   ```
 
 ### 2.2 `F-08` Advanced Search & Multi-Category Filter (`tests/f08-advanced-search-filter.test.ts`)
-- **Linked Issue / PR:** [#28](https://github.com/supxrpoxm/cpe334-food-ordering/issues/28) / `[TODO: PR #YY]`
+- **Linked Issue / PR:** [#28](https://github.com/supxrpoxm/cpe334-food-ordering/issues/28) / [PR #31](https://github.com/supxrpoxm/cpe334-food-ordering/pull/31) (Merged `b6bbeb08660094617ea0c8e1f5a4f436900c2702`)
 - **Branch:** `feat/f08-sprint2`
 - **TDD RED Commit:** `bc05c807bcda4e4349d06c73d87779d6265cfbfa` (`bc05c80`, `test(f08): add failing STS tests for F-08 (TDD red)`) · **Command:** `npx vitest run` (against local PostgreSQL `food-ordering-db` on `localhost:5433`, 2026-12-02 23:48 ICT)
   ```text
@@ -356,7 +356,7 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
         Tests  6 failed | 107 passed (113)
      Duration  20.62s
   ```
-- **TDD GREEN Commit:** `feat(f08): implement F-08 and pass STS verification` on `feat/f08-sprint2` · **Commands:** `npx vitest run`, `npx vitest run --config server/vitest.lab6.config.ts`, `npm run typecheck`, `npm --prefix server run build`, `npm --prefix client run build` (2026-12-02 23:55 ICT)
+- **TDD GREEN Commit:** `62d32c0` (`feat(f08): implement F-08 and pass STS verification`, merged in `b6bbeb0`) · **Commands:** `npx vitest run`, `npx vitest run --config server/vitest.lab6.config.ts`, `npm run typecheck`, `npm --prefix server run build`, `npm --prefix client run build` (2026-12-02 23:55 ICT)
   ```text
   RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
 
@@ -378,7 +378,7 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
   ```
 
 ### 2.3 `F-09` Mock Payment Gateway Integration (`tests/f09-mock-payment.test.ts`)
-- **Linked Issue / PR:** [#29](https://github.com/supxrpoxm/cpe334-food-ordering/issues/29) / `[TODO: PR #YY]`
+- **Linked Issue / PR:** [#29](https://github.com/supxrpoxm/cpe334-food-ordering/issues/29) / [PR #32](https://github.com/supxrpoxm/cpe334-food-ordering/pull/32) (Merged `644555fbb659bca703499e4e6673b335b9efaca6`)
 - **Branch:** `feat/f09-sprint2`
 - **TDD RED Commit:** `878648ccedefd125a2dadbe22da1ad02b82327f4` (`878648c`, `test(f09): add failing STS tests for F-09 (TDD red)`) · **Command:** `npx vitest run` (against local PostgreSQL `food-ordering-db` on `localhost:5433`, 2026-12-03 00:08 ICT)
   ```text
@@ -405,7 +405,7 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
         Tests  8 failed | 113 passed (121)
      Duration  22.78s
   ```
-- **TDD GREEN Commit:** `feat(f09): implement F-09 and pass STS verification` on `feat/f09-sprint2` · **Commands:** `npx vitest run`, `npx vitest run --config server/vitest.lab6.config.ts`, `npm run typecheck`, `npm --prefix server run build`, `npm --prefix client run build` (2026-12-03 00:16 ICT)
+- **TDD GREEN Commit:** `c0c1ac2` (`feat(f09): implement F-09 and pass STS verification`, merged in `644555f`) · **Commands:** `npx vitest run`, `npx vitest run --config server/vitest.lab6.config.ts`, `npm run typecheck`, `npm --prefix server run build`, `npm --prefix client run build` (2026-12-03 00:16 ICT; re-verified integrated on `main` `644555f` at 00:25 ICT: 8/8 files, 121/121 passed in 24.41s + 5/5 Lab 6)
   ```text
   RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
 
@@ -433,9 +433,9 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 
 | Feature ID | AC | Implementation | Executed Verification | Result | Accepted Release |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **F-07** | `AC-F07-01`–`06` | `server/prisma/schema.prisma` (`CartItem`), `migrations/20261202000000_add_cart_items/migration.sql`, `server/src/services/orderService.ts` (`createOrderInTransaction`), `cartService.ts`, `cartRoutes.ts`, `app.ts`, `client/app/cart/page.tsx`, `products/page.tsx`, `auth-header.tsx`, `order/page.tsx` (`OBS-L6-01` fix) | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`), `f01`–`f05` regression, Lab 6 regressions, `typecheck`, server & client production builds | **PASS** (`8/8` F-07; `107/107` integration + `5/5` Lab 6; builds green) | Merged PR #30 (`7f4962b` on `main`) |
-| **F-08** | `AC-F08-01`–`05` | `server/src/routes/productRoutes.ts` (multi-category, `name`+`description` search, `inStock`/`minPrice`/`maxPrice`/`sort` validation, `Promise.all` count+query, `/categories` route), `client/app/api.ts`, `client/app/products/page.tsx` (search/filter/sort/pagination UI & `OBS-L6-02` banner cleanup); no DB migration required | `tests/f08-advanced-search-filter.test.ts` (`STS-F08-01`–`06`), `f01`–`f05` + `f07` regression, Lab 6 regressions, `typecheck`, server & client production builds | **PASS** (`6/6` F-08; `113/113` integration + `5/5` Lab 6; builds green) | Merged PR #31 (`b6bbeb0` on `main`) |
-| **F-09** | `AC-F09-01`–`06` | `server/prisma/schema.prisma` (`Payment`, `PaymentStatus`, `PaymentMethod`), `migrations/20261203000000_add_payments/migration.sql`, `server/src/services/mockPaymentGateway.ts`, `paymentService.ts`, `orderRoutes.ts`, `client/app/api.ts`, `orders/order-confirmation-summary.tsx`, `orders/[id]/page.tsx` | `tests/f09-mock-payment.test.ts` (`STS-F09-01`–`08`), full `f01`–`f08` regression, Lab 6 regressions, `typecheck`, server & client production builds | **PASS** (`8/8` F-09; `121/121` integration + `5/5` Lab 6; builds green) | `feat/f09-sprint2` *(pending PR merge & GCP release)* |
+| **F-07** | `AC-F07-01`–`06` | `server/prisma/schema.prisma` (`CartItem`), `migrations/20261202000000_add_cart_items/migration.sql`, `server/src/services/orderService.ts` (`createOrderInTransaction`), `cartService.ts`, `cartRoutes.ts`, `app.ts`, `client/app/cart/page.tsx`, `products/page.tsx`, `auth-header.tsx`, `order/page.tsx` (`OBS-L6-01` fix) | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`), full integrated `main` regression (`121/121` + `5/5` Lab 6), `typecheck`, server & client builds | **ACCEPTED — PASS** (`8/8` F-07; `126/126` total) | Tag `v2.0.0-sprint2` · Merged [PR #30](https://github.com/supxrpoxm/cpe334-food-ordering/pull/30) (`7f4962b`) |
+| **F-08** | `AC-F08-01`–`05` | `server/src/routes/productRoutes.ts` (multi-category, `name`+`description` search, `inStock`/`minPrice`/`maxPrice`/`sort` validation, `Promise.all` count+query, `/categories` route), `client/app/api.ts`, `client/app/products/page.tsx` (search/filter/sort/pagination UI & `OBS-L6-02` banner cleanup); no DB migration required | `tests/f08-advanced-search-filter.test.ts` (`STS-F08-01`–`06`), full integrated `main` regression (`121/121` + `5/5` Lab 6), `typecheck`, server & client builds | **ACCEPTED — PASS** (`6/6` F-08; `126/126` total) | Tag `v2.0.0-sprint2` · Merged [PR #31](https://github.com/supxrpoxm/cpe334-food-ordering/pull/31) (`b6bbeb0`) |
+| **F-09** | `AC-F09-01`–`06` | `server/prisma/schema.prisma` (`Payment`, `PaymentStatus`, `PaymentMethod`), `migrations/20261203000000_add_payments/migration.sql`, `server/src/services/mockPaymentGateway.ts`, `paymentService.ts`, `orderRoutes.ts`, `client/app/api.ts`, `orders/order-confirmation-summary.tsx`, `orders/[id]/page.tsx` | `tests/f09-mock-payment.test.ts` (`STS-F09-01`–`08`), full integrated `main` regression (`121/121` + `5/5` Lab 6), `typecheck`, server & client builds | **ACCEPTED — PASS** (`8/8` F-09; `126/126` total) | Tag `v2.0.0-sprint2` · Merged [PR #32](https://github.com/supxrpoxm/cpe334-food-ordering/pull/32) (`644555f`) |
 
 ---
 
@@ -480,28 +480,38 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 
 ---
 
-## 5. Issue & Pull Request Review Chains (2 Required Chains)
+## 5. Issue & Pull Request Review Chains (All 3 Sprint 2 Chains Recorded)
 
-### 5.1 Chain 1 — `F-07` Persistent Shopping Cart Management (`Issue #27` → `[TODO: PR #YY]`)
-
-| Stage | Artifact / Link | Author / Reviewer | Date & Commit SHA | Substantive Summary |
-| :--- | :--- | :--- | :--- | :--- |
-| **1. GitHub Issue** | [#27](https://github.com/supxrpoxm/cpe334-food-ordering/issues/27) | Panuwat (`@supxrpoxm`) | 2026-12-02 | `F-07` (`FR-04`, `BR-04`, `NFR-01`, `NFR-02`) contract & AC-F07-01..06 |
-| **2. Branch & TDD RED** | `feat/f07-sprint2` | Panuwat (`@supxrpoxm`) | 2026-12-02 · `cbac795` (`cbac795824cf6f4db34ab5b637bac0ea4a20bd9b`) | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`) failed RED (8 failed / 99 existing passed) before implementation |
-| **3. Implementation & GREEN** | `feat/f07-sprint2` / `[TODO: PR #YY URL]` | Panuwat (`@supxrpoxm`) | 2026-12-02 · `feat(f07): implement F-07 and pass STS verification` | Additive `cart_items` migration, `cartService.ts`, `cartRoutes.ts`, `/cart` UI, `OBS-L6-01` cleanup; `107/107` + `5/5` tests & builds GREEN |
-| **4. Substantive Peer Review** | `[TODO: PR #YY review link]` | `[TODO: Teammate reviewer]` | `[TODO]` | `[TODO: Specific technical review feedback & resolution (e.g., transaction atomicity, rollback, stock boundary)]` |
-| **5. CI Check & Merge** | `[TODO: CI run URL & merge commit]` | `[TODO]` | `[TODO: merge SHA]` | `test-and-docker` green; PR merged into `main` |
-
-- **Screenshot (`EVID-B-PR-01`):** `![TODO: PR Review Chain 1](images/[TODO-evid-b-pr-01.png])`
-
-### 5.2 Chain 2 — `F-09` Mock Payment Gateway Integration (`Issue #29` → `[TODO: PR #YY]`)
+### 5.1 Chain 1 — `F-07` Persistent Shopping Cart Management (`Issue #27` → `PR #30`)
 
 | Stage | Artifact / Link | Author / Reviewer | Date & Commit SHA | Substantive Summary |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. GitHub Issue** | [#29](https://github.com/supxrpoxm/cpe334-food-ordering/issues/29) | Panuwat (`@supxrpoxm`) | 2026-12-02 | `F-09` (`FR-06`, `BR-05`, `EX-01`, `NFR-01`, `NFR-02`) contract & AC-F09-01..06 |
-| **2. Branch & TDD RED** | `feat/f09-sprint2` | Panuwat (`@supxrpoxm`) | 2026-12-03 · `878648c` (`878648ccedefd125a2dadbe22da1ad02b82327f4`) | `tests/f09-mock-payment.test.ts` (`STS-F09-01`–`08`) failed RED (8 failed / 113 existing passed) before implementation |
-| **3. Implementation & GREEN** | `feat/f09-sprint2` / `[TODO: PR #YY URL]` | Panuwat (`@supxrpoxm`) | 2026-12-03 · `feat(f09): implement F-09 and pass STS verification` | Additive `payments` migration, `mockPaymentGateway.ts`, `paymentService.ts`, `/orders/[id]` payment UI; `121/121` + `5/5` tests & builds GREEN |
-| **4. Substantive Peer Review** | `[TODO: PR #YY review link]` | `[TODO: Teammate reviewer]` | `[TODO]` | `[TODO: Specific technical review feedback & resolution (e.g., idempotency key, pay-vs-cancel concurrency guard, server-authoritative amount)]` |
-| **5. CI Check & Merge** | `[TODO: CI run URL & merge commit]` | `[TODO]` | `[TODO: merge SHA]` | `test-and-docker` green; PR merged into `main` |
+| **1. GitHub Issue** | [#27](https://github.com/supxrpoxm/cpe334-food-ordering/issues/27) | Panuwat (`@supxrpoxm`) | 2026-12-02 · Contract `cf68c8d` | `F-07` (`FR-04`, `BR-04`, `NFR-01`, `NFR-02`) pre-implementation contract & `AC-F07-01`–`06` |
+| **2. Branch & TDD RED** | `feat/f07-sprint2` | Panuwat (`@supxrpoxm`) | 2026-12-02 · `cbac795` (`cbac795824cf6f4db34ab5b637bac0ea4a20bd9b`) | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`) failed RED (`8` failed / `99` existing passed) before implementation; RED log recorded in `53ca4ef` |
+| **3. Implementation & GREEN** | [PR #30](https://github.com/supxrpoxm/cpe334-food-ordering/pull/30) | Panuwat (`@supxrpoxm`) | 2026-12-02 · `16d7e21` | Additive `cart_items` migration, `cartService.ts`, `cartRoutes.ts`, `/cart` UI, `OBS-L6-01` cleanup; `107/107` + `5/5` tests & builds GREEN |
+| **4. Substantive Peer Review** | [Review #6155129969](https://github.com/supxrpoxm/cpe334-food-ordering/pull/30#pullrequestreview-6155129969) (`APPROVED`) | Rattananan (`@helloiamyok`) | 2026-12-02 23:43:29 ICT | Verified additive `cart_items` migration with `(user_id, product_id)` unique key, Prisma transactional checkout with live prices & atomic stock decrement, stock/order/cart rollback coverage, RBAC/ownership/forged-price checks, `STS-F07-01`–`08`, `/cart` & cart badge UI, and concurrent user row-locking with `maxWait`/`timeout` |
+| **5. CI Check & Merge** | [PR #30 Merged](https://github.com/supxrpoxm/cpe334-food-ordering/pull/30) | Merged by Rattananan (`@helloiamyok`) | 2026-12-02 23:43:37 ICT · `7f4962b04fa4ff13f7ade9c4f32afbf4dea211fa` (`7f4962b`) | Required `test-and-docker` CI check passed; merged into `main` |
 
-- **Screenshot (`EVID-B-PR-02`):** `![TODO: PR Review Chain 2](images/[TODO-evid-b-pr-02.png])`
+- **Screenshot (`EVID-B-PR-01`):** `![TODO: PR #30 Review Chain Screenshot](images/[TODO-evid-b-pr-01.png])`
+
+### 5.2 Chain 2 — `F-09` Mock Payment Gateway Integration (`Issue #29` → `PR #32`)
+
+| Stage | Artifact / Link | Author / Reviewer | Date & Commit SHA | Substantive Summary |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. GitHub Issue** | [#29](https://github.com/supxrpoxm/cpe334-food-ordering/issues/29) | Panuwat (`@supxrpoxm`) | 2026-12-02 · Contract `cf68c8d` | `F-09` (`FR-06`, `BR-05`, `EX-01`, `NFR-01`, `NFR-02`) pre-implementation contract & `AC-F09-01`–`06` |
+| **2. Branch & TDD RED** | `feat/f09-sprint2` | Panuwat (`@supxrpoxm`) | 2026-12-03 · `878648c` (`878648ccedefd125a2dadbe22da1ad02b82327f4`) | `tests/f09-mock-payment.test.ts` (`STS-F09-01`–`08`) failed RED (`8` failed / `113` existing passed) before implementation; RED log recorded in `fe0d2b7` |
+| **3. Implementation & GREEN** | [PR #32](https://github.com/supxrpoxm/cpe334-food-ordering/pull/32) | Panuwat (`@supxrpoxm`) | 2026-12-03 · `c0c1ac2` | Additive `payments` migration, `mockPaymentGateway.ts`, `paymentService.ts`, `/orders/[id]` payment UI; `121/121` + `5/5` tests & builds GREEN |
+| **4. Substantive Peer Review** | [Review #6155723588](https://github.com/supxrpoxm/cpe334-food-ordering/pull/32#pullrequestreview-6155723588) (`APPROVED`) | Rattananan (`@helloiamyok`) | 2026-12-03 00:21:40 ICT | Verified server-authoritative amount enforcement preventing client tampering, idempotency & concurrency guards, payment history audit persistence, atomic DB transaction rollback on error, `STS-F09-01`–`08` (`121` integration tests), and server/client production builds |
+| **5. CI Check & Merge** | [PR #32 Merged](https://github.com/supxrpoxm/cpe334-food-ordering/pull/32) | Merged by Rattananan (`@helloiamyok`) | 2026-12-03 00:21:48 ICT · `644555fbb659bca703499e4e6673b335b9efaca6` (`644555f`) | Required `test-and-docker` CI check passed; merged into `main` |
+
+- **Screenshot (`EVID-B-PR-02`):** `![TODO: PR #32 Review Chain Screenshot](images/[TODO-evid-b-pr-02.png])`
+
+### 5.3 Chain 3 (Bonus Completeness) — `F-08` Advanced Catalog Search & Multi-Category Filter (`Issue #28` → `PR #31`)
+
+| Stage | Artifact / Link | Author / Reviewer | Date & Commit SHA | Substantive Summary |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. GitHub Issue** | [#28](https://github.com/supxrpoxm/cpe334-food-ordering/issues/28) | Panuwat (`@supxrpoxm`) | 2026-12-02 · Contract `cf68c8d` | `F-08` (`FR-05`, `FR-01`, `NFR-03`, `NFR-01`) pre-implementation contract & `AC-F08-01`–`05` |
+| **2. Branch & TDD RED** | `feat/f08-sprint2` | Panuwat (`@supxrpoxm`) | 2026-12-02 · `bc05c80` (`bc05c807bcda4e4349d06c73d87779d6265cfbfa`) | `tests/f08-advanced-search-filter.test.ts` (`STS-F08-01`–`06`) failed RED (`6` failed / `107` existing passed) before implementation; RED log recorded in `cbe6d97` |
+| **3. Implementation & GREEN** | [PR #31](https://github.com/supxrpoxm/cpe334-food-ordering/pull/31) | Panuwat (`@supxrpoxm`) | 2026-12-02 · `62d32c0` | Enhanced `productRoutes.ts` (`Promise.all`, multi-category, `name`+`description` search, `/categories` route), `/products` UX & `OBS-L6-02` cleanup; `113/113` + `5/5` tests GREEN |
+| **4. Substantive Peer Review** | [Review #6155439681](https://github.com/supxrpoxm/cpe334-food-ordering/pull/31#pullrequestreview-6155439681) (`APPROVED`) | Rattananan (`@helloiamyok`) | 2026-12-03 00:02:05 ICT | Verified separated backend validation (`sort`, `inStock`, price range → `VALIDATION_ERROR`), `Promise.all` parallel count+findMany optimization, `/products` search/filter/sort/pagination UX, `STS-F08-01`–`06`, and `118/118` tests + builds passing |
+| **5. CI Check & Merge** | [PR #31 Merged](https://github.com/supxrpoxm/cpe334-food-ordering/pull/31) | Merged by Rattananan (`@helloiamyok`) | 2026-12-03 00:02:17 ICT · `b6bbeb08660094617ea0c8e1f5a4f436900c2702` (`b6bbeb0`) | Required `test-and-docker` CI check passed; merged into `main` |
