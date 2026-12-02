@@ -4,6 +4,10 @@ import express from 'express';
 import { ApiError } from './lib/errors';
 import { prisma } from './lib/prisma';
 import adminOrderRoutes from './routes/adminOrderRoutes';
+import {
+  adminInventoryRouter,
+  adminSupplierRouter,
+} from './routes/adminInventoryRoutes';
 import authRoutes from './routes/authRoutes';
 import cartRoutes from './routes/cartRoutes';
 import orderRoutes from './routes/orderRoutes';
@@ -40,6 +44,8 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/v1/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/v1/admin/orders', adminOrderRoutes);
+app.use('/api/v1/admin/suppliers', adminSupplierRouter);
+app.use('/api/v1/admin/inventory', adminInventoryRouter);
 
 app.use((req, res) => {
   res.status(404).json({

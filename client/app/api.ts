@@ -8,6 +8,9 @@ export type PaymentMethod = 'MOCK_CARD' | 'MOCK_PROMPTPAY';
 export type PaymentScenario = 'APPROVE' | 'DECLINE';
 export type PaymentRecord = { id: string; orderId: string; providerRef: string; method: PaymentMethod; amount: string; status: 'SUCCEEDED' | 'FAILED'; failureReason: string | null; createdAt: string };
 export type PayOrderResponse = { paymentId: string; orderId: string; providerRef: string; method: PaymentMethod; amount: string; paymentStatus: 'SUCCEEDED' | 'FAILED'; orderStatus: string; createdAt: string };
+export type SupplierRecord = { id: string; name: string; contactEmail: string | null; contactPhone: string | null; isActive: boolean; restockCount: number; createdAt: string };
+export type LowStockProduct = { id: string; name: string; price: string; stockQuantity: number; category: string | null };
+export type InventoryMovementRecord = { id: string; movementId: string; productId: string; productName: string; supplierId: string | null; supplierName: string | null; type: 'RESTOCK' | 'ADJUSTMENT'; quantityDelta: number; previousStock: number; newStock: number; reason: string | null; performedById: string; performedByName: string; createdAt: string };
 export class ApiRequestError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);

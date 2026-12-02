@@ -29,12 +29,22 @@ export async function dropTestTriggers(): Promise<void> {
   await prisma.$executeRawUnsafe(
     'DROP FUNCTION IF EXISTS test_fail_order_status_history()',
   );
+  await prisma
+    .$executeRawUnsafe(
+      'DROP TRIGGER IF EXISTS test_fail_inventory_movement_trigger ON inventory_movements',
+    )
+    .catch(() => undefined);
+  await prisma
+    .$executeRawUnsafe('DROP FUNCTION IF EXISTS test_fail_inventory_movement()')
+    .catch(() => undefined);
 }
 
 export async function resetDatabase(): Promise<void> {
   await dropTestTriggers();
 
   await prisma.$transaction([
+    prisma.inventoryMovement.deleteMany(),
+    prisma.supplier.deleteMany(),
     prisma.payment.deleteMany(),
     prisma.cartItem.deleteMany(),
     prisma.orderStatusHistory.deleteMany(),

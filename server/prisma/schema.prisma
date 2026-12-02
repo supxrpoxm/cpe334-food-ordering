@@ -33,6 +33,11 @@ enum PaymentMethod {
   MOCK_PROMPTPAY
 }
 
+enum InventoryMovementType {
+  RESTOCK
+  ADJUSTMENT
+}
+
 model User {
   id            String               @id @default(uuid())
   email         String               @unique
@@ -43,8 +48,9 @@ model User {
   updatedAt     DateTime             @updatedAt @map("updated_at")
   orders        Order[]
   statusChanges OrderStatusHistory[]
-  cartItems     CartItem[]
-  payments      Payment[]
+  cartItems          CartItem[]
+  payments           Payment[]
+  inventoryMovements InventoryMovement[]
 
   @@map("users")
 }
@@ -67,9 +73,10 @@ model Product {
   imageUrl      String?     @map("image_url")
   categoryId    String?     @map("category_id")
   category      Category?   @relation(fields: [categoryId], references: [id])
-  orderItems    OrderItem[]
-  cartItems     CartItem[]
-  createdAt     DateTime    @default(now()) @map("created_at")
+  orderItems         OrderItem[]
+  cartItems          CartItem[]
+  inventoryMovements InventoryMovement[]
+  createdAt          DateTime            @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
 
   @@index([name])
@@ -150,4 +157,37 @@ model Payment {
   @@unique([orderId, idempotencyKey])
   @@index([orderId])
   @@map("payments")
+}
+
+model Supplier {
+  id           String              @id @default(uuid())
+  name         String              @unique
+  contactEmail String?             @map("contact_email")
+  contactPhone String?             @map("contact_phone")
+  isActive     Boolean             @default(true) @map("is_active")
+  movements    InventoryMovement[]
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+
+  @@map("suppliers")
+}
+
+model InventoryMovement {
+  id            String                @id @default(uuid())
+  productId     String                @map("product_id")
+  product       Product               @relation(fields: [productId], references: [id])
+  supplierId    String?               @map("supplier_id")
+  supplier      Supplier?             @relation(fields: [supplierId], references: [id])
+  type          InventoryMovementType @default(RESTOCK)
+  quantityDelta Int                   @map("quantity_delta")
+  previousStock Int                   @map("previous_stock")
+  newStock      Int                   @map("new_stock")
+  reason        String?
+  performedById String                @map("performed_by_id")
+  performedBy   User                  @relation(fields: [performedById], references: [id])
+  createdAt     DateTime              @default(now()) @map("created_at")
+
+  @@index([productId])
+  @@index([supplierId])
+  @@map("inventory_movements")
 }
