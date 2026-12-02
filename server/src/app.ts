@@ -8,6 +8,7 @@ import {
   adminInventoryRouter,
   adminSupplierRouter,
 } from './routes/adminInventoryRoutes';
+import adminRefundRoutes from './routes/adminRefundRoutes';
 import authRoutes from './routes/authRoutes';
 import cartRoutes from './routes/cartRoutes';
 import orderRoutes from './routes/orderRoutes';
@@ -46,6 +47,7 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/v1/admin/orders', adminOrderRoutes);
 app.use('/api/v1/admin/suppliers', adminSupplierRouter);
 app.use('/api/v1/admin/inventory', adminInventoryRouter);
+app.use('/api/v1/admin/refunds', adminRefundRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

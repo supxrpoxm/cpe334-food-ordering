@@ -38,6 +38,12 @@ enum InventoryMovementType {
   ADJUSTMENT
 }
 
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+}
+
 model User {
   id            String               @id @default(uuid())
   email         String               @unique
@@ -51,6 +57,8 @@ model User {
   cartItems          CartItem[]
   payments           Payment[]
   inventoryMovements InventoryMovement[]
+  refundRequests     RefundRequest[]      @relation("CustomerRefundRequests")
+  reviewedRefunds    RefundRequest[]      @relation("AdminRefundReviews")
 
   @@map("users")
 }
@@ -91,10 +99,11 @@ model Order {
   user        User                 @relation(fields: [userId], references: [id])
   totalAmount Decimal              @db.Decimal(10, 2) @map("total_amount")
   status      OrderStatus          @default(PENDING)
-  items       OrderItem[]
-  history     OrderStatusHistory[]
-  payments    Payment[]
-  createdAt   DateTime             @default(now()) @map("created_at")
+  items          OrderItem[]
+  history        OrderStatusHistory[]
+  payments       Payment[]
+  refundRequests RefundRequest[]
+  createdAt      DateTime             @default(now()) @map("created_at")
   updatedAt   DateTime             @updatedAt @map("updated_at")
 
   @@map("orders")
@@ -190,4 +199,27 @@ model InventoryMovement {
   @@index([productId])
   @@index([supplierId])
   @@map("inventory_movements")
+}
+
+model RefundRequest {
+  id             String       @id @default(uuid())
+  orderId        String       @map("order_id")
+  order          Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation("CustomerRefundRequests", fields: [userId], references: [id])
+  amount         Decimal      @db.Decimal(10, 2)
+  reason         String
+  status         RefundStatus @default(REQUESTED)
+  resolutionNote String?      @map("resolution_note")
+  restockItems   Boolean      @default(false) @map("restock_items")
+  reviewedById   String?      @map("reviewed_by_id")
+  reviewedBy     User?        @relation("AdminRefundReviews", fields: [reviewedById], references: [id])
+  reviewedAt     DateTime?    @map("reviewed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([orderId])
+  @@index([userId])
+  @@index([status])
+  @@map("refund_requests")
 }

@@ -82,6 +82,7 @@ export function AuthHeader() {
         <>
           <Link className="hover:underline" href="/admin/orders">Manage orders</Link>
           <Link className="hover:underline" href="/admin/inventory">Inventory</Link>
+          <Link className="hover:underline" href="/admin/refunds">Refunds</Link>
         </>
       ) : (
         <>

@@ -1,4 +1,9 @@
-import type { PaymentMethod, PaymentRecord, PaymentScenario } from '../api';
+import type {
+  PaymentMethod,
+  PaymentRecord,
+  PaymentScenario,
+  RefundRequestRecord,
+} from '../api';
 
 type OrderConfirmationSummaryProps = {
   orderId: string;
@@ -19,6 +24,14 @@ type OrderConfirmationSummaryProps = {
   payMessage?: string;
   payError?: string;
   payments?: PaymentRecord[];
+  canRequestRefund?: boolean;
+  refundReason?: string;
+  onRefundReasonChange?: (reason: string) => void;
+  submittingRefund?: boolean;
+  onRequestRefund?: () => void;
+  refundMessage?: string;
+  refundError?: string;
+  refunds?: RefundRequestRecord[];
 };
 
 export function OrderConfirmationSummary({
@@ -40,6 +53,14 @@ export function OrderConfirmationSummary({
   payMessage,
   payError,
   payments = [],
+  canRequestRefund = false,
+  refundReason = '',
+  onRefundReasonChange,
+  submittingRefund = false,
+  onRequestRefund,
+  refundMessage,
+  refundError,
+  refunds = [],
 }: OrderConfirmationSummaryProps) {
   const isCancelled = status === 'CANCELLED';
   const isPaid = status === 'PAID';
@@ -207,6 +228,87 @@ export function OrderConfirmationSummary({
           <p className="mt-3 text-sm text-stone-600">
             Pending orders can be cancelled before kitchen confirmation or payment. Reserved items will be returned to stock.
           </p>
+        </div>
+      )}
+
+      {refundMessage && (
+        <div
+          role="status"
+          className="mt-6 rounded-lg border-2 border-green-700 bg-green-50 p-4 font-semibold text-green-950"
+        >
+          {refundMessage}
+        </div>
+      )}
+      {refundError && (
+        <div
+          role="alert"
+          className="mt-6 rounded-lg border-2 border-red-700 bg-red-50 p-4 font-semibold text-red-950"
+        >
+          {refundError}
+        </div>
+      )}
+
+      {canRequestRefund && onRequestRefund && (
+        <div className="mt-8 rounded-xl border border-stone-300 bg-stone-50 p-5">
+          <h2 className="text-xl font-bold text-stone-900">Request Refund / Return</h2>
+          <p className="mt-1 text-sm text-stone-700">
+            Eligible paid orders may request a refund for ฿{Number(totalAmount).toFixed(2)}. Amount is enforced by the server.
+          </p>
+          <label className="mt-4 block text-sm font-semibold text-stone-700">
+            Reason for refund or return
+            <textarea
+              rows={3}
+              value={refundReason}
+              disabled={submittingRefund}
+              onChange={(e) => onRefundReasonChange?.(e.target.value)}
+              placeholder="Describe the issue with your order (at least 5 characters)"
+              className="mt-1 w-full rounded-lg border border-stone-400 bg-white p-3 text-base font-normal text-stone-900"
+            />
+          </label>
+          <button
+            type="button"
+            disabled={submittingRefund || refundReason.trim().length < 5}
+            onClick={onRequestRefund}
+            className="mt-3 min-h-12 rounded-lg bg-stone-800 px-6 font-bold text-white hover:bg-stone-900 disabled:opacity-60"
+          >
+            {submittingRefund ? 'Submitting refund request…' : 'Submit refund request'}
+          </button>
+        </div>
+      )}
+
+      {refunds.length > 0 && (
+        <div className="mt-8 border-t border-stone-200 pt-6">
+          <h2 className="text-xl font-bold text-stone-900">Refund &amp; Return Requests</h2>
+          <ul className="mt-3 space-y-3">
+            {refunds.map((refund) => (
+              <li
+                key={refund.id}
+                className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50 p-4 text-sm"
+              >
+                <div>
+                  <p className="font-bold text-stone-900">
+                    ฿{refund.amount} · {refund.reason}
+                  </p>
+                  {refund.resolutionNote && (
+                    <p className="mt-1 text-stone-700">
+                      Admin note: {refund.resolutionNote}
+                    </p>
+                  )}
+                </div>
+                <span
+                  className={`rounded-md px-3 py-1 font-bold ${
+                    refund.status === 'APPROVED'
+                      ? 'bg-green-100 text-green-900'
+                      : refund.status === 'REJECTED'
+                        ? 'bg-red-100 text-red-900'
+                        : 'bg-amber-100 text-amber-900'
+                  }`}
+                >
+                  {refund.status}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </section>

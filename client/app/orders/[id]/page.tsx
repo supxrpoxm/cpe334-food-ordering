@@ -9,6 +9,7 @@ import {
   PaymentRecord,
   PaymentScenario,
   PayOrderResponse,
+  RefundRequestRecord,
 } from '../../api';
 import type { AuthUser } from '../../auth-state';
 import { OrderConfirmationSummary } from '../order-confirmation-summary';
@@ -26,6 +27,7 @@ export default function OrderConfirmationPage() {
   const orderId = params.id;
   const [order, setOrder] = useState<Order | null>(null);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [refunds, setRefunds] = useState<RefundRequestRecord[]>([]);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [error, setError] = useState('');
 
@@ -39,6 +41,11 @@ export default function OrderConfirmationPage() {
   const [payMessage, setPayMessage] = useState('');
   const [payError, setPayError] = useState('');
 
+  const [refundReason, setRefundReason] = useState('');
+  const [submittingRefund, setSubmittingRefund] = useState(false);
+  const [refundMessage, setRefundMessage] = useState('');
+  const [refundError, setRefundError] = useState('');
+
   const loadPayments = useCallback(async () => {
     if (!orderId) return;
     try {
@@ -46,6 +53,16 @@ export default function OrderConfirmationPage() {
       setPayments(loaded);
     } catch {
       setPayments([]);
+    }
+  }, [orderId]);
+
+  const loadRefunds = useCallback(async () => {
+    if (!orderId) return;
+    try {
+      const loaded = await api<RefundRequestRecord[]>(`/orders/${encodeURIComponent(orderId)}/refunds`);
+      setRefunds(loaded);
+    } catch {
+      setRefunds([]);
     }
   }, [orderId]);
 
@@ -63,6 +80,7 @@ export default function OrderConfirmationPage() {
   useEffect(() => {
     void loadOrder();
     void loadPayments();
+    void loadRefunds();
     fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' })
       .then(async (response) => {
         if (!response.ok) return null;
@@ -71,7 +89,7 @@ export default function OrderConfirmationPage() {
       })
       .then(setCurrentUser)
       .catch(() => setCurrentUser(null));
-  }, [loadOrder, loadPayments]);
+  }, [loadOrder, loadPayments, loadRefunds]);
 
   async function handlePay() {
     if (!order || paying) return;
@@ -139,6 +157,34 @@ export default function OrderConfirmationPage() {
     }
   }
 
+  async function handleRefundRequest() {
+    if (!order || submittingRefund) return;
+    setSubmittingRefund(true);
+    setRefundMessage('');
+    setRefundError('');
+
+    try {
+      const created = await api<RefundRequestRecord>(
+        `/orders/${encodeURIComponent(order.id)}/refunds`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ reason: refundReason }),
+        },
+      );
+      setRefundReason('');
+      setRefundMessage(
+        `Refund request submitted (฿${created.amount}, status: ${created.status}). An administrator will review your request.`,
+      );
+      void loadRefunds();
+    } catch (cause: unknown) {
+      setRefundError(
+        cause instanceof Error ? cause.message : 'Could not submit refund request.',
+      );
+    } finally {
+      setSubmittingRefund(false);
+    }
+  }
+
   if (error) {
     return (
       <section className="mx-auto max-w-2xl" role="alert">
@@ -149,10 +195,18 @@ export default function OrderConfirmationPage() {
   }
   if (!order) return <p role="status">Loading order confirmation…</p>;
 
-  const isOwningPendingCustomer =
-    currentUser?.role === 'CUSTOMER' &&
-    currentUser.id === order.userId &&
-    order.status === 'PENDING';
+  const isOwningCustomer =
+    currentUser?.role === 'CUSTOMER' && currentUser.id === order.userId;
+  const isOwningPendingCustomer = isOwningCustomer && order.status === 'PENDING';
+  const hasOpenOrApprovedRefund = refunds.some(
+    (r) => r.status === 'REQUESTED' || r.status === 'APPROVED',
+  );
+  const canRequestRefund =
+    isOwningCustomer &&
+    (order.status === 'PAID' ||
+      order.status === 'SHIPPED' ||
+      order.status === 'COMPLETED') &&
+    !hasOpenOrApprovedRefund;
 
   return (
     <OrderConfirmationSummary
@@ -174,6 +228,14 @@ export default function OrderConfirmationPage() {
       payMessage={payMessage}
       payError={payError}
       payments={payments}
+      canRequestRefund={canRequestRefund}
+      refundReason={refundReason}
+      onRefundReasonChange={setRefundReason}
+      submittingRefund={submittingRefund}
+      onRequestRefund={() => void handleRefundRequest()}
+      refundMessage={refundMessage}
+      refundError={refundError}
+      refunds={refunds}
     />
   );
 }

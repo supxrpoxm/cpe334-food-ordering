@@ -11,6 +11,10 @@ export type PayOrderResponse = { paymentId: string; orderId: string; providerRef
 export type SupplierRecord = { id: string; name: string; contactEmail: string | null; contactPhone: string | null; isActive: boolean; restockCount: number; createdAt: string };
 export type LowStockProduct = { id: string; name: string; price: string; stockQuantity: number; category: string | null };
 export type InventoryMovementRecord = { id: string; movementId: string; productId: string; productName: string; supplierId: string | null; supplierName: string | null; type: 'RESTOCK' | 'ADJUSTMENT'; quantityDelta: number; previousStock: number; newStock: number; reason: string | null; performedById: string; performedByName: string; createdAt: string };
+export type RefundStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED';
+export type RefundRequestRecord = { id: string; orderId: string; userId: string; amount: string; reason: string; status: RefundStatus; resolutionNote: string | null; restockItems: boolean; reviewedById: string | null; reviewedAt: string | null; createdAt: string };
+export type AdminRefundRequestRecord = RefundRequestRecord & { orderStatus: string; customerEmail: string; customerName: string; reviewedByName: string | null };
+export type ResolveRefundResponse = { id: string; orderId: string; status: RefundStatus; amount: string; resolutionNote: string | null; restockItems: boolean; stockRestored: boolean; reviewedById: string; reviewedAt: string };
 export class ApiRequestError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
