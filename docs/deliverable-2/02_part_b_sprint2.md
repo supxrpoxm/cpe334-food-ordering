@@ -356,9 +356,25 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
         Tests  6 failed | 107 passed (113)
      Duration  20.62s
   ```
-- **TDD GREEN Commit:** `[TODO: commit SHA]` · **Command:** `npx vitest run`
+- **TDD GREEN Commit:** `feat(f08): implement F-08 and pass STS verification` on `feat/f08-sprint2` · **Commands:** `npx vitest run`, `npx vitest run --config server/vitest.lab6.config.ts`, `npm run typecheck`, `npm --prefix server run build`, `npm --prefix client run build` (2026-12-02 23:55 ICT)
   ```text
-  [TODO: Paste passing Vitest GREEN output showing f01-f05 + f08 passing]
+  RUN  v3.2.7 C:/Users/panuw/OneDrive/Desktop/cpe334-food-ordering
+
+   ✓ tests/f08-advanced-search-filter.test.ts (6 tests) 390ms
+   ✓ tests/f05-auth-rbac.test.ts (19 tests) 3718ms
+   ✓ tests/f02-order-placement.test.ts (37 tests) 3488ms
+   ✓ tests/f04-admin-order-status.test.ts (19 tests) 2789ms
+   ✓ tests/f07-cart-management.test.ts (8 tests) 2003ms
+   ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 1777ms
+   ✓ tests/f01-product-catalog.test.ts (9 tests) 436ms
+
+   Test Files  7 passed (7)
+        Tests  113 passed (113)
+     Duration  21.31s
+
+  Lab 6 focused regressions (`server/vitest.lab6.config.ts`): 1 file passed, 5 passed (5)
+  Combined automated tests: 8/8 files, 118/118 passed (0 failed, 0 skipped)
+  Builds: `npm run typecheck` PASS · `npm --prefix server run build` PASS · `npm --prefix client run build` PASS (9/9 pages incl. `/products`)
   ```
 
 ### 2.3 `F-09` Mock Payment Gateway Integration (`tests/f09-mock-payment.test.ts`)
@@ -378,8 +394,8 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 
 | Feature ID | AC | Implementation | Executed Verification | Result | Accepted Release |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **F-07** | `AC-F07-01`–`06` | `server/prisma/schema.prisma` (`CartItem`), `migrations/20261202000000_add_cart_items/migration.sql`, `server/src/services/orderService.ts` (`createOrderInTransaction`), `cartService.ts`, `cartRoutes.ts`, `app.ts`, `client/app/cart/page.tsx`, `products/page.tsx`, `auth-header.tsx`, `order/page.tsx` (`OBS-L6-01` fix) | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`), `f01`–`f05` regression, Lab 6 regressions, `typecheck`, server & client production builds | **PASS** (`8/8` F-07; `107/107` integration + `5/5` Lab 6; builds green) | `feat/f07-sprint2` *(pending PR merge & GCP release)* |
-| **F-08** | `AC-F08-01`–`05` | `[TODO: server/src/routes/productRoutes.ts, client/app/products/page.tsx, commit SHA]` | `tests/f08-advanced-search-filter.test.ts` (`STS-F08-01`–`06`) + `f01` regression | `[TODO: PASS (6/6)]` | `[TODO: Tag / commit SHA / Cloud Run revision]` |
+| **F-07** | `AC-F07-01`–`06` | `server/prisma/schema.prisma` (`CartItem`), `migrations/20261202000000_add_cart_items/migration.sql`, `server/src/services/orderService.ts` (`createOrderInTransaction`), `cartService.ts`, `cartRoutes.ts`, `app.ts`, `client/app/cart/page.tsx`, `products/page.tsx`, `auth-header.tsx`, `order/page.tsx` (`OBS-L6-01` fix) | `tests/f07-cart-management.test.ts` (`STS-F07-01`–`08`), `f01`–`f05` regression, Lab 6 regressions, `typecheck`, server & client production builds | **PASS** (`8/8` F-07; `107/107` integration + `5/5` Lab 6; builds green) | Merged PR #30 (`7f4962b` on `main`) |
+| **F-08** | `AC-F08-01`–`05` | `server/src/routes/productRoutes.ts` (multi-category, `name`+`description` search, `inStock`/`minPrice`/`maxPrice`/`sort` validation, `Promise.all` count+query, `/categories` route), `client/app/api.ts`, `client/app/products/page.tsx` (search/filter/sort/pagination UI & `OBS-L6-02` banner cleanup); no DB migration required | `tests/f08-advanced-search-filter.test.ts` (`STS-F08-01`–`06`), `f01`–`f05` + `f07` regression, Lab 6 regressions, `typecheck`, server & client production builds | **PASS** (`6/6` F-08; `113/113` integration + `5/5` Lab 6; builds green) | `feat/f08-sprint2` *(pending PR merge & GCP release)* |
 | **F-09** | `AC-F09-01`–`06` | `[TODO: server/src/services/mockPaymentGateway.ts, paymentService.ts, orderRoutes.ts, client/app/orders/[id]/page.tsx, migration, commit SHA]` | `tests/f09-mock-payment.test.ts` (`STS-F09-01`–`08`) + live demo | `[TODO: PASS (8/8)]` | `[TODO: Tag / commit SHA / Cloud Run revision]` |
 
 ---

@@ -1,4 +1,6 @@
 export type Product = { id: string; name: string; description: string | null; price: string; stockQuantity: number; imageUrl: string | null; category: string | null };
+export type CategorySummary = { id: string; name: string; productCount: number };
+export type PaginationMeta = { page: number; limit: number; totalItems: number; totalPages: number };
 export type Order = { id: string; userId: string; status: string; totalAmount: string; createdAt: string; items: { productId: string; quantity: number; unitPrice: string }[] };
 export type CartItem = { id: string; productId: string; name: string; unitPrice: string; stockQuantity: number; quantity: number; lineTotal: string; inStock: boolean };
 export type CartSummary = { items: CartItem[]; itemCount: number; totalAmount: string };
