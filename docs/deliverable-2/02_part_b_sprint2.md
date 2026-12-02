@@ -439,44 +439,174 @@ Aligned with `docs/sprints/sprint-1/definition-of-done.md` and Lab 5–7 CI/Clou
 
 ---
 
-## 4. Selected Program Demos
+## 4. Selected Program Demonstrations & Automated Test Excerpts
 
-### 4.1 Demo 1 — `F-07` Persistent Shopping Cart & Transactional Checkout (UI + API/DB Persistence)
-- **Tested Release / URL:** `[TODO: Commit SHA, Cloud Run revision, https://food-ordering-905668196750.asia-southeast1.run.app]`
-- **Actor & Preconditions:** `Demo Customer` (`customer@example.com`, `CUSTOMER`) signed in; seeded menu items available.
-- **Demo Steps & Observed UI Behavior:**
-  1. Add items from `/products` (using `F-08` multi-category filter), navigate to `/cart`, update quantities, reload browser to prove `cart_items` persistence (`GET /api/cart` → `200`).
-  2. Click **Checkout cart** (`POST /api/cart/checkout` → `201`), confirm redirect to `/orders/<uuid>`, verify server total, decremented stock on `/products`, and cleared cart (`GET /api/cart` → `[]`).
-- **API & DB Persistence Proof (`EVID-B-DEMO-01`):**
-  ```text
-  [TODO: Paste sanitized GET /api/cart, POST /api/cart/checkout, and post-reload verification output]
-  ```
-- **Screenshot:** `![TODO: Demo 1 — F-07 Cart & Checkout](images/[TODO-evid-b-demo-01.png])`
+> **Tested Release:** `v2.0.0-sprint2` (`d8bdcb9b748b3263beb4ab26cf7986dbd66af3d4` on `main`; Sprint 2 feature merges `7f4962b` / PR #30, `b6bbeb0` / PR #31, `644555f` / PR #32)  
+> **Live Cloud Run Deployment:** <https://food-ordering-905668196750.asia-southeast1.run.app> (`cpe334-th-048-p4` / `asia-southeast1` / Cloud SQL PostgreSQL)
 
-### 4.2 Demo 2 — `F-09` Mock Payment Gateway Settlement (`EX-01`) + `F-08` Search/Filter (UI + API/DB Persistence)
-- **Tested Release / URL:** `[TODO: Commit SHA, Cloud Run revision, https://food-ordering-905668196750.asia-southeast1.run.app]`
-- **Actor & Preconditions:** `Demo Customer` (`customer@example.com`) owns a `PENDING` order on `/orders/<uuid>`.
-- **Demo Steps & Observed UI Behavior:**
-  1. Attempt mock payment with `DECLINE` (`402 PAYMENT_DECLINED`, order stays `PENDING`, failed payment attempt logged).
-  2. Retry with `APPROVE` (`200 OK`, status updates to `PAID`, `providerRef` displayed, `Cancel order` button hidden).
-  3. Reload `/orders/<uuid>` and check `GET /api/orders/<uuid>/payments` (`200 OK`) plus Admin `/admin/orders` showing order as `PAID`.
-- **API & DB Persistence Proof (`EVID-B-DEMO-02`):**
-  ```text
-  [TODO: Paste sanitized POST /api/orders/:id/pay (402 then 200) and GET /api/orders/:id/payments output]
-  ```
-- **Screenshot:** `![TODO: Demo 2 — F-09 Mock Payment Settlement](images/[TODO-evid-b-demo-02.png])`
+### 4.1 Demo 1 — `F-07` Persistent Shopping Cart & Transactional Checkout (`EVID-B-DEMO-01`)
 
-### 4.3 Security Demo — Forbidden Role (`403 FORBIDDEN_ROLE`) & Cross-Customer Ownership Rejection (`403 FORBIDDEN_RESOURCE`)
-- **Tested Release / URL:** `[TODO: Commit SHA, Cloud Run revision, https://food-ordering-905668196750.asia-southeast1.run.app]`
-- **Check A — Forbidden Role (`403 FORBIDDEN_ROLE`):**
-  - Sign in as `admin@example.com` (`ADMIN`) and call `POST /api/cart/items` and `POST /api/orders/<Customer-A-Order-ID>/pay` → both rejected with `HTTP 403 FORBIDDEN_ROLE`; zero cart/payment mutation.
-- **Check B — Cross-Customer Ownership Rejection (`403 FORBIDDEN_RESOURCE`):**
-  - Sign in as `customer-b@example.com` (`CUSTOMER`) and call `POST /api/orders/<Customer-A-Order-ID>/pay` and `GET /api/orders/<Customer-A-Order-ID>/payments` → both rejected with `HTTP 403 FORBIDDEN_RESOURCE`; Customer A's order and payment records remain untouched and undisclosed.
-- **Sanitized API / Test Proof (`EVID-B-DEMO-SEC`):**
-  ```text
-  [TODO: Paste sanitized HTTP 401/403 request & response logs (no cookies/tokens)]
-  ```
-- **Screenshot:** `![TODO: Demo 3 — RBAC & Ownership Rejection](images/[TODO-evid-b-demo-sec.png])`
+| Field | Verified Record |
+| :--- | :--- |
+| **Feature & AC IDs** | `F-07` (`AC-F07-01`, `AC-F07-02`, `AC-F07-04`), linked with `F-02` (`AC-02`), `F-03` (`AC-04`, `AC-05`, `AC-08`) |
+| **User Role & Account** | `CUSTOMER` — `Demo Customer` (`customer@example.com`, visible as `Demo Customer · CUSTOMER` in header) |
+| **Tested Version** | Sprint 2 Release `v2.0.0-sprint2` (`d8bdcb9` / merged `F-07` PR #30 `7f4962b`) on Cloud Run `https://food-ordering-905668196750.asia-southeast1.run.app` |
+| **Starting Conditions** | Authenticated `CUSTOMER` session with empty cart; seeded active menu item `Basil Pork Rice` (`฿79.00`) in stock in Cloud SQL. |
+| **Step-by-Step Actions** | 1. Open `/products` and click **Add to cart** for `Basil Pork Rice` (`POST /api/cart/items`).<br>2. Open `/cart` (`GET /api/cart`) to verify persisted DB cart item and server-computed total (`฿79.00`).<br>3. Click **Checkout cart** (`POST /api/cart/checkout`) and observe redirect to `/orders/<uuid>` + header cart clear. |
+| **Expected vs. Actual Result** | **Expected:** `POST /api/cart/items` returns `200`, `GET /api/cart` persists item, `POST /api/cart/checkout` returns `201 Created`, clears cart, decrements stock, and redirects to `/orders/<uuid>` showing `PENDING` and server total `฿79.00`.<br>**Actual (PASS):** All API calls succeeded (`items` `200`, `cart` `200`, `checkout` `201`, `GET /api/orders/f5744801-fb9b-487f-a750-8f8deeeafd41` `200`, `me` `200`); browser redirected to `/orders/f5744801-fb9b-487f-a750-8f8deeeafd41` displaying `ORDER CONFIRMED`, `PENDING`, `฿79.00`, and header `Cart` count cleared to empty. *(DB persistence across roles is additionally confirmed in Demo 4 where order `F5744801` appears on `/admin/orders`.)* |
+
+![Sprint 2 Demo 1 — F-07 Cart Checkout & Persistence](images/partB_s2_demo1.png)
+
+*Figure B.1 — Live Cloud Run proof of `F-07` Persistent Shopping Cart & Transactional Checkout (`https://food-ordering-905668196750.asia-southeast1.run.app/orders/f5744801-fb9b-487f-a750-8f8deeeafd41`). Left: Good Table header displaying the new Sprint 2 `Cart` link (badge cleared post-checkout) and `Demo Customer · CUSTOMER`, with confirmation card showing Order ID `f5744801-fb9b-487f-a750-8f8deeeafd41`, status `PENDING`, and server total `฿79.00`. Right: Chrome DevTools Network (`Fetch/XHR`) capturing `GET /api/cart` (`200`, `570 ms`), `POST /api/cart/items` (`200`, `579 ms`), `GET /api/cart` (`200`, `584 ms`), `POST /api/cart/checkout` (`201`, `591 ms`), persisted `GET /api/orders/f5744801-...` (`200`, `595 ms`), and `GET /api/auth/me` (`200`, `593 ms`).*
+
+---
+
+### 4.2 Demo 2 — `F-08` Catalog Categories & Paginated Query Flowing Into `F-07` Checkout (`EVID-B-DEMO-02`)
+
+| Field | Verified Record |
+| :--- | :--- |
+| **Feature & AC IDs** | `F-08` (`AC-F08-01`, `AC-F08-03`, `AC-F08-04`, `AC-F08-05`) integrated end-to-end with `F-07` (`AC-F07-01`, `AC-F07-04`) |
+| **User Role & Account** | `CUSTOMER` — `Demo Customer` (`customer@example.com`) |
+| **Tested Version** | Sprint 2 Release `v2.0.0-sprint2` (`d8bdcb9` / merged `F-08` PR #31 `b6bbeb0`) on Cloud Run `https://food-ordering-905668196750.asia-southeast1.run.app` |
+| **Starting Conditions** | Cloud Run service serving upgraded `/products` catalog with `GET /api/v1/products/categories` and paginated `GET /api/v1/products?page=1&limit=12`. |
+| **Step-by-Step Actions** | 1. Open `/products` while signed in as `Demo Customer`.<br>2. Observe DevTools Network loading active categories (`GET /api/v1/products/categories`) and paginated catalog (`GET /api/v1/products?page=1&limit=12`).<br>3. Add item to cart and complete checkout (`POST /api/cart/checkout` → `201`) to verify cross-feature continuity from `F-08` catalog browsing into `F-07` cart checkout. |
+| **Expected vs. Actual Result** | **Expected:** `GET /api/v1/products/categories` returns `200 OK` without colliding with `/:id`; `GET /api/v1/products?page=1&limit=12` returns `200 OK` with bounded page items; subsequent cart & checkout calls persist cleanly.<br>**Actual (PASS):** DevTools Network captured the complete request sequence: `me` (`200`, `588 ms`) → `categories` (`200`, `0.3 kB`, `587 ms`) → `products?page=1&limit=12` (`200`, `0.8 kB`, `620 ms`) → `cart` (`200`) → `items` (`200`) → `cart` (`200`) → `checkout` (`201`) → `GET /api/orders/f5744801-...` (`200`). *(Full `F-09` mock payment gateway behavior — `402 PAYMENT_DECLINED`, `200` `PENDING → PAID`, idempotency, concurrency, and rollback — is additionally verified by `STS-F09-01`–`08` on `main` `644555f` / `v2.0.0-sprint2`; see §2.3 & §4.5 Excerpt 2.)* |
+
+![Sprint 2 Demo 2 — F-08 Catalog Categories/Pagination to F-07 Checkout](images/partB_s2_demo2.png)
+
+*Figure B.2 — Live Cloud Run end-to-end Network trace connecting `F-08` to `F-07` (`https://food-ordering-905668196750.asia-southeast1.run.app/orders/f5744801-fb9b-487f-a750-8f8deeeafd41`). DevTools Network (`Fetch/XHR`) displays `GET /api/v1/products/categories` (`200`, `0.3 kB`, `587 ms`) and `GET /api/v1/products?page=1&limit=12` (`200`, `0.8 kB`, `620 ms`) executing cleanly ahead of the persisted cart (`cart` `200`, `items` `200`, `checkout` `201`) and order confirmation (`f5744801-...` `200`) requests.*
+
+---
+
+### 4.3 Demo 3 — Business Rule Rejection: Stock Boundary & `409 INSUFFICIENT_STOCK` (`EVID-B-DEMO-RULE`)
+
+| Field | Verified Record |
+| :--- | :--- |
+| **Feature & AC IDs** | `F-07` (`AC-F07-03`, `BR-04`), `F-03` (`AC-04`, `BR-01`) |
+| **User Role & Account** | `CUSTOMER` — `Demo Customer` (`customer@example.com`) |
+| **Tested Version** | Sprint 2 Release `v2.0.0-sprint2` (`d8bdcb9`) on Cloud Run `https://food-ordering-905668196750.asia-southeast1.run.app/order` |
+| **Starting Conditions** | Live Cloud SQL stock: `Grilled Chicken Rice Bowl` (`4ddaa64a-f1b9-4de8-8ed1-5330ae340101`) = `7 available`; `Basil Pork Rice` = `3 available`; `Crispy Tofu Rice Bowl` = `Out of stock`. |
+| **Step-by-Step Actions** | 1. On `/order`, enter quantity `0999` for `Basil Pork Rice` (`3 available`) and submit to verify client-side boundary validation.<br>2. Bypass UI limits by sending `POST /api/cart/items` directly with `{ productId: "4ddaa64a-f1b9-4de8-8ed1-5330ae340101", quantity: 9999 }` while signed in as `Demo Customer`. |
+| **Expected vs. Actual Result** | **Expected:** Client blocks over-stock input on `/order`; direct API call to `POST /api/cart/items` is rejected server-side with `HTTP 409` (`INSUFFICIENT_STOCK`) reporting requested vs. available stock, with zero cart mutation.<br>**Actual (PASS):** UI blocked `0999` with native validation *"ค่าต้องน้อยกว่าหรือเท่ากับ 3"* (`<= 3`), and DevTools Network captured failed red request `items` (`POST /api/cart/items`) returning `{"success":false,"error":{"code":"INSUFFICIENT_STOCK","message":"Insufficient stock for product 4ddaa64a-f1b9-4de8-8ed1-5330ae340101","details":[{"productId":"4ddaa64a-f1b9-4de8-8ed1-5330ae340101","requested":9999,"available":7}]}}`. |
+
+![Sprint 2 Demo 3 — Stock Boundary & 409 INSUFFICIENT_STOCK Rejection](images/partB_s2_rejection_rule.png)
+
+*Figure B.3 — Live Cloud Run stock-boundary & business-rule rejection (`https://food-ordering-905668196750.asia-southeast1.run.app/order`). Left: UI enforces live stock max (`Basil Pork Rice` `3 available`, rejecting `0999` with `<= 3` validation tooltip; `Crispy Tofu Rice Bowl` disabled as `Out of stock`). Right: DevTools Network Response panel on failed `POST /api/cart/items` (`items`) showing server-side `409 INSUFFICIENT_STOCK` JSON payload with exact `requested: 9999` vs. `available: 7` for `Grilled Chicken Rice Bowl` (`4ddaa64a-f1b9-4de8-8ed1-5330ae340101`).*
+
+---
+
+### 4.4 Demo 4 — Role-Based Access Rejection (`403 FORBIDDEN_ROLE`) & Admin DB Persistence View (`EVID-B-DEMO-AUTH`)
+
+| Field | Verified Record |
+| :--- | :--- |
+| **Feature & AC IDs** | `F-07` (`AC-F07-06`), `F-05` (`AC-07`, `AC-07.5`, `NFR-01`), `F-04` (`AC-F04-01`) |
+| **User Role & Account** | `ADMIN` — `Food Ordering Administrator` (`admin@example.com`) |
+| **Tested Version** | Sprint 2 Release `v2.0.0-sprint2` (`d8bdcb9`) on Cloud Run `https://food-ordering-905668196750.asia-southeast1.run.app/admin/orders` |
+| **Starting Conditions** | Demo 1 order `f5744801-fb9b-487f-a750-8f8deeeafd41` (`฿79.00`, `PENDING`) persisted in Cloud SQL; browser signed out of `CUSTOMER` (`logout`) and signed in as `ADMIN` (`login`). |
+| **Step-by-Step Actions** | 1. Open `/admin/orders` as `ADMIN` to verify `GET /api/v1/admin/orders` returns persisted customer orders including `F5744801`.<br>2. While authenticated with the `ADMIN` JWT cookie, invoke customer-only cart endpoint `GET /api/cart` (and `POST /api/cart/items`) via browser DevTools. |
+| **Expected vs. Actual Result** | **Expected:** `/admin/orders` displays `F5744801` (`฿79.00`, `PENDING`) persisted in Cloud SQL; `ADMIN` request to customer cart API `/api/cart` is denied server-side with `HTTP 403 FORBIDDEN_ROLE` and zero cart mutation.<br>**Actual (PASS):** `/admin/orders` rendered `F5744801` (`Customer df56fd73`, `3/12/2569 00:27:11`, `1 items`, `฿79.00`, `PENDING`) at the top of the Admin order table; DevTools Network captured red failed request `cart` (`GET /api/cart`) returning exact JSON `{"success":false,"error":{"code":"FORBIDDEN_ROLE","message":"You do not have permission to perform this action"}}`. *(Cross-customer ownership isolation `403 FORBIDDEN_RESOURCE` across both `F-07` and `F-09` is verified by `STS-F07-07` and `STS-F09-07` in §4.5 Excerpt 2.)* |
+
+![Sprint 2 Demo 4 — 403 FORBIDDEN_ROLE Rejection & Admin Persistence View](images/partB_s2_rejection_auth.png)
+
+*Figure B.4 — Live Cloud Run RBAC enforcement & Admin persistence verification (`https://food-ordering-905668196750.asia-southeast1.run.app/admin/orders`). Left: Administration Order Management table proving Demo 1 cart-checkout order `F5744801` (`฿79.00`, `PENDING`, `3/12/2569 00:27:11`) persisted in Cloud SQL alongside prior orders (including Part A order `607D2C7C` `฿174.00`). Right: DevTools Network Response panel on failed `GET /api/cart` (`cart`) executed under `ADMIN` session, proving server-side `403 FORBIDDEN_ROLE` (`"You do not have permission to perform this action"`).*
+
+---
+
+### 4.5 Automated Test Excerpts (Real Vitest Source & Passing Outputs)
+
+#### Excerpt 1 — Core Sprint 2 Business Rule: Atomic Cart Checkout, Live DB Pricing & Stock Decrement (`STS-F07-04`)
+Source: `tests/f07-cart-management.test.ts` (lines 311–363) — verifies `AC-F07-04`, `BR-01`, `BR-02`, `BR-04`, and `NFR-02`:
+
+```ts
+it('STS-F07-04 atomically checks out cart using live DB prices, decrements stock, and clears cart', async () => {
+  const { customerA, chickenBowl, thaiTea, cookieA } =
+    await seedCustomerAndProducts();
+
+  await api().post(`${CART_URL}/items`).set('Cookie', cookieA)
+    .send({ productId: chickenBowl.id, quantity: 2 });
+  await api().post(`${CART_URL}/items`).set('Cookie', cookieA)
+    .send({ productId: thaiTea.id, quantity: 1 });
+
+  // Update product price in DB before checkout to verify authoritative server pricing (BR-02)
+  await setProductPrice(thaiTea.id, '50.00');
+
+  const checkoutRes = await api()
+    .post(`${CART_URL}/checkout`)
+    .set('Cookie', cookieA)
+    .send({});
+
+  expect(checkoutRes.status).toBe(201);
+  expect(checkoutRes.body.data).toMatchObject({
+    userId: customerA.id,
+    status: OrderStatus.PENDING,
+    totalAmount: '228.00', // 89*2 + 50*1
+  });
+  expect(await getStock(chickenBowl.id)).toBe(8);
+  expect(await getStock(thaiTea.id)).toBe(4);
+
+  const cartAfter = await api().get(CART_URL).set('Cookie', cookieA);
+  expect(cartAfter.status).toBe(200);
+  expect(cartAfter.body.data).toEqual({ items: [], itemCount: 0, totalAmount: '0.00' });
+  expect(await getDbCartRows(customerA.id)).toHaveLength(0);
+});
+```
+
+Executed Vitest Output on `main` (`644555f` / `v2.0.0-sprint2`):
+```text
+ ✓ tests/f07-cart-management.test.ts (8 tests) 1844ms
+   [includes STS-F07-04 atomic checkout + STS-F07-05 insufficient-stock & DB-trigger rollback + STS-F07-08 concurrent checkout]
+```
+
+#### Excerpt 2 — Sprint 2 Role & Ownership Access Restriction: `401` / `403 FORBIDDEN_ROLE` / `403 FORBIDDEN_RESOURCE` (`STS-F09-07`)
+Source: `tests/f09-mock-payment.test.ts` (lines 461–517) — verifies `AC-F09-06` and `NFR-01`:
+
+```ts
+it('STS-F09-07 enforces 401 for unauthenticated/invalid tokens, 403 FORBIDDEN_ROLE for Admin paying, and 403 FORBIDDEN_RESOURCE for Customer B', async () => {
+  const { customerA, orderId, cookieB, adminCookie } =
+    await seedActorsAndPendingOrder();
+
+  const guestPay = await api().post(`${ORDERS_URL}/${orderId}/pay`).send({ method: 'MOCK_CARD' });
+  expect(guestPay.status).toBe(401);
+  expect(errorCode(guestPay)).toBe('UNAUTHORIZED');
+
+  // Admin forbidden from paying on behalf of customer
+  const adminPay = await api()
+    .post(`${ORDERS_URL}/${orderId}/pay`)
+    .set('Cookie', adminCookie)
+    .send({ method: 'MOCK_CARD' });
+  expect(adminPay.status).toBe(403);
+  expect(errorCode(adminPay)).toBe('FORBIDDEN_ROLE');
+
+  // Customer B forbidden from paying or viewing Customer A's payments
+  const customerBPay = await api()
+    .post(`${ORDERS_URL}/${orderId}/pay`)
+    .set('Cookie', cookieB)
+    .send({ method: 'MOCK_CARD' });
+  expect(customerBPay.status).toBe(403);
+  expect(errorCode(customerBPay)).toBe('FORBIDDEN_RESOURCE');
+  expectNoOrderData(customerBPay);
+
+  const customerBHistory = await api()
+    .get(`${ORDERS_URL}/${orderId}/payments`)
+    .set('Cookie', cookieB);
+  expect(customerBHistory.status).toBe(403);
+  expect(errorCode(customerBHistory)).toBe('FORBIDDEN_RESOURCE');
+  expectNoOrderData(customerBHistory);
+
+  const orderInDb = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+  expect(orderInDb.status).toBe(OrderStatus.PENDING);
+  expect(await getDbPayments(orderId)).toHaveLength(0);
+});
+```
+
+Executed Vitest Output on `main` (`644555f` / `v2.0.0-sprint2`):
+```text
+ ✓ tests/f09-mock-payment.test.ts (8 tests) 2250ms
+   ✓ F-09 Mock Payment Gateway Integration (EX-01) > STS-F09-05 enforces idempotencyKey replay safety and single-winner concurrency for double-pay and pay-vs-cancel races  610ms
+ Test Files  8 passed (8)
+      Tests  121 passed (121)
+   Duration  24.41s
+```
 
 ---
 
