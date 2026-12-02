@@ -1,5 +1,7 @@
 export type Product = { id: string; name: string; description: string | null; price: string; stockQuantity: number; imageUrl: string | null; category: string | null };
 export type Order = { id: string; userId: string; status: string; totalAmount: string; createdAt: string; items: { productId: string; quantity: number; unitPrice: string }[] };
+export type CartItem = { id: string; productId: string; name: string; unitPrice: string; stockQuantity: number; quantity: number; lineTotal: string; inStock: boolean };
+export type CartSummary = { items: CartItem[]; itemCount: number; totalAmount: string };
 export class ApiRequestError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);

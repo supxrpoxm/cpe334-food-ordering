@@ -84,7 +84,7 @@ function hasClientPriceField(value: Record<string, unknown>): boolean {
   return PRICE_FIELDS.some((field) => hasOwn(value, field));
 }
 
-function assertNoClientPrice(input: unknown): void {
+export function assertNoClientPrice(input: unknown): void {
   if (!isPlainObject(input)) {
     return;
   }
@@ -159,6 +159,130 @@ function formatAmount(value: Prisma.Decimal): string {
   return new Prisma.Decimal(value).toFixed(2);
 }
 
+export async function createOrderInTransaction(
+  tx: Prisma.TransactionClient,
+  input: {
+    userId: string;
+    items: CreateOrderItemInput[];
+    requireActiveProducts?: boolean;
+  },
+): Promise<CreatedOrderResult> {
+  const { userId, items, requireActiveProducts = false } = input;
+  const productIds = items.map((item) => item.productId);
+  const products = await tx.product.findMany({
+    where: {
+      id: { in: productIds },
+      ...(requireActiveProducts ? { isActive: true } : {}),
+    },
+  });
+  const productsById = new Map(
+    products.map((product) => [product.id, product]),
+  );
+
+  for (const item of items) {
+    if (!productsById.has(item.productId)) {
+      throw new ApiError(
+        404,
+        'PRODUCT_NOT_FOUND',
+        `Product ${item.productId} was not found`,
+      );
+    }
+  }
+
+  let totalAmount = new Prisma.Decimal(0);
+  const orderItems: Array<{
+    productId: string;
+    quantity: number;
+    unitPrice: Prisma.Decimal;
+  }> = [];
+
+  for (const item of items) {
+    const product = productsById.get(item.productId);
+    if (!product) {
+      continue;
+    }
+
+    const unitPrice = new Prisma.Decimal(product.price);
+    totalAmount = totalAmount.plus(unitPrice.times(item.quantity));
+    orderItems.push({
+      productId: item.productId,
+      quantity: item.quantity,
+      unitPrice,
+    });
+  }
+
+  if (totalAmount.greaterThan(MAX_AMOUNT)) {
+    throw new ApiError(
+      400,
+      'AMOUNT_OUT_OF_RANGE',
+      'Order total exceeds the supported amount range',
+    );
+  }
+
+  // Decrement in a deterministic order to reduce deadlock risk between
+  // concurrent orders that touch the same set of products.
+  const decrementOrder = [...items].sort((left, right) =>
+    left.productId.localeCompare(right.productId),
+  );
+
+  for (const item of decrementOrder) {
+    const stockUpdate = await tx.product.updateMany({
+      where: {
+        id: item.productId,
+        stockQuantity: { gte: item.quantity },
+      },
+      data: {
+        stockQuantity: { decrement: item.quantity },
+      },
+    });
+
+    if (stockUpdate.count !== 1) {
+      const currentProduct = await tx.product.findUnique({
+        where: { id: item.productId },
+        select: { stockQuantity: true },
+      });
+
+      throw new ApiError(
+        409,
+        'INSUFFICIENT_STOCK',
+        `Insufficient stock for product ${item.productId}`,
+        [
+          {
+            productId: item.productId,
+            requested: item.quantity,
+            available: currentProduct?.stockQuantity ?? 0,
+          },
+        ],
+      );
+    }
+  }
+
+  const order = await tx.order.create({
+    data: {
+      userId,
+      status: OrderStatus.PENDING,
+      totalAmount,
+      items: {
+        create: orderItems,
+      },
+    },
+    include: { items: true },
+  });
+
+  return {
+    orderId: order.id,
+    userId: order.userId,
+    status: order.status,
+    totalAmount: formatAmount(order.totalAmount),
+    items: order.items.map((item) => ({
+      productId: item.productId,
+      quantity: item.quantity,
+      unitPrice: formatAmount(item.unitPrice),
+    })),
+    createdAt: order.createdAt.toISOString(),
+  };
+}
+
 export async function createOrderWithStockAndPricing(
   input: CreateOrderInput,
 ): Promise<CreatedOrderResult> {
@@ -187,124 +311,13 @@ export async function createOrderWithStockAndPricing(
       }
     }
 
-    const order = await prisma.$transaction(
-      async (tx) => {
-        const productIds = items.map((item) => item.productId);
-        const products = await tx.product.findMany({
-          where: { id: { in: productIds } },
-        });
-        const productsById = new Map(
-          products.map((product) => [product.id, product]),
-        );
-
-        for (const item of items) {
-          if (!productsById.has(item.productId)) {
-            throw new ApiError(
-              404,
-              'PRODUCT_NOT_FOUND',
-              `Product ${item.productId} was not found`,
-            );
-          }
-        }
-
-        let totalAmount = new Prisma.Decimal(0);
-        const orderItems: Array<{
-          productId: string;
-          quantity: number;
-          unitPrice: Prisma.Decimal;
-        }> = [];
-
-        for (const item of items) {
-          const product = productsById.get(item.productId);
-          if (!product) {
-            continue;
-          }
-
-          const unitPrice = new Prisma.Decimal(product.price);
-          totalAmount = totalAmount.plus(unitPrice.times(item.quantity));
-          orderItems.push({
-            productId: item.productId,
-            quantity: item.quantity,
-            unitPrice,
-          });
-        }
-
-        if (totalAmount.greaterThan(MAX_AMOUNT)) {
-          throw new ApiError(
-            400,
-            'AMOUNT_OUT_OF_RANGE',
-            'Order total exceeds the supported amount range',
-          );
-        }
-
-        // Decrement in a deterministic order to reduce deadlock risk between
-        // concurrent orders that touch the same set of products.
-        const decrementOrder = [...items].sort((left, right) =>
-          left.productId.localeCompare(right.productId),
-        );
-
-        for (const item of decrementOrder) {
-          const stockUpdate = await tx.product.updateMany({
-            where: {
-              id: item.productId,
-              stockQuantity: { gte: item.quantity },
-            },
-            data: {
-              stockQuantity: { decrement: item.quantity },
-            },
-          });
-
-          if (stockUpdate.count !== 1) {
-            const currentProduct = await tx.product.findUnique({
-              where: { id: item.productId },
-              select: { stockQuantity: true },
-            });
-
-            throw new ApiError(
-              409,
-              'INSUFFICIENT_STOCK',
-              `Insufficient stock for product ${item.productId}`,
-              [
-                {
-                  productId: item.productId,
-                  requested: item.quantity,
-                  available: currentProduct?.stockQuantity ?? 0,
-                },
-              ],
-            );
-          }
-        }
-
-        return tx.order.create({
-          data: {
-            userId,
-            status: OrderStatus.PENDING,
-            totalAmount,
-            items: {
-              create: orderItems,
-            },
-          },
-          include: { items: true },
-        });
-      },
+    return await prisma.$transaction(
+      async (tx) => createOrderInTransaction(tx, { userId, items }),
       {
         maxWait: 10_000,
         timeout: 20_000,
       },
     );
-
-    return {
-      orderId: order.id,
-      userId: order.userId,
-      status: order.status,
-      totalAmount: formatAmount(order.totalAmount),
-      items: order.items.map((item) => ({
-        productId: item.productId,
-        quantity: item.quantity,
-        unitPrice: formatAmount(item.unitPrice),
-      })),
-      createdAt: order.createdAt.toISOString(),
-    };
   } catch (error) {
     if (error instanceof ApiError) {
       throw error;

@@ -35,6 +35,7 @@ export async function resetDatabase(): Promise<void> {
   await dropTestTriggers();
 
   await prisma.$transaction([
+    prisma.cartItem.deleteMany(),
     prisma.orderStatusHistory.deleteMany(),
     prisma.orderItem.deleteMany(),
     prisma.order.deleteMany(),
