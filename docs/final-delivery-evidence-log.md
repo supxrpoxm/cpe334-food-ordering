@@ -5,7 +5,7 @@
 > **Repository:** `https://github.com/supxrpoxm/cpe334-food-ordering`  
 > **Live Cloud Run URL:** `https://food-ordering-905668196750.asia-southeast1.run.app`  
 > **Branch / Release Candidate:** `feat/s3-f11-analytics` (`v3.0.0-final-rc` -> target immutable tag `v3.0.0-final` on `main` after PR merge & deploy)  
-> **Purpose of This File:** Consolidates **(1) Part A: Final Working Product (35 pts)**, **(2) Part B: Engineering Process and Team Evidence (15 pts)**, **(3) Part C: Final Requirements and Verification Traceability (20 pts)**, and **(4) the full chronological log of all code, tests, migrations, and peer-review fixes** so no information is lost when compiling the final self-contained PDF.
+> **Purpose of This File:** Consolidates **(1) Part A: Final Working Product (35 pts)**, **(2) Part B: Engineering Process and Team Evidence (15 pts)**, **(3) Part C: Final Requirements and Verification Traceability (20 pts)**, **(4) Part D: Final QA and Product Definition of Done (20 pts)**, and **(5) the full chronological log of all code, tests, migrations, and peer-review fixes** so no information is lost when compiling the final self-contained PDF.
 
 ---
 
@@ -272,6 +272,235 @@
 
 ---
 
+# PART D — Final QA and Product Definition of Done (20 คะแนน)
+
+## D.1 ผลรัน Build และ Automated / Regression Tests ล่าสุด (Final Commit Verification)
+
+- **Assessed Commit (Pre-Merge Final Candidate):** `bd0a852` (Code/Test Head on `feat/s3-f11-analytics`; docs-only commits `468c6fa` / `df12174` / Part D commit leave code/tests bit-for-bit identical; final `main` merge commit + CI run `test-and-docker` to be attached post-merge)
+- **Database Engine Verified Against:** Real PostgreSQL `16-alpine` (`food-ordering-db`, `localhost:5433`, isolated `schema=test`)
+- **Zero Skipped / Zero Weakened Tests:** ทุก required test เปิดใช้งานทั้งหมด (`0 failed`, `0 skipped`)
+
+| Verification Check | Exact Command Executed | Passing | Failing | Skipped | Observed Outcome |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| Root Static Typecheck | `npm run typecheck` | PASS | 0 | 0 | Exit `0` (0 TypeScript errors) |
+| Server Production Compile | `npm --prefix server run build` | PASS | 0 | 0 | Exit `0` (`tsc -p tsconfig.json`) |
+| Client TypeScript Check | `npx --prefix client tsc --noEmit` | PASS | 0 | 0 | Exit `0` (0 Next.js/React TS errors) |
+| **Full Integration Suite (`F-01`–`F-11`)** | `npx vitest run` | **136** | **0** | **0** | **11/11 test files PASS** (`71.02s` on PostgreSQL 16) |
+| **Lab 6 UAT Regression Suite** | `npx vitest run --config server/vitest.lab6.config.ts` | **5** | **0** | **0** | **1/1 test file PASS** (`1.88s`, `REG-23-*`, `REG-24-*`) |
+| **Combined Automated Total** | | **141** | **0** | **0** | **12/12 files · 141/141 PASS (100%)** |
+
+```text
+# Observed Vitest Summary on Commit bd0a852 (PostgreSQL 16)
+ ✓ tests/f01-product-catalog.test.ts (9 tests) 843ms
+ ✓ tests/f02-order-placement.test.ts (37 tests) 8816ms
+ ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 4018ms
+ ✓ tests/f04-admin-order-status.test.ts (19 tests) 6745ms
+ ✓ tests/f05-auth-rbac.test.ts (19 tests) 8590ms
+ ✓ tests/f06-inventory-supplier.test.ts (6 tests) 2919ms
+ ✓ tests/f07-cart-management.test.ts (8 tests)
+ ✓ tests/f08-advanced-search-filter.test.ts (6 tests) 1100ms
+ ✓ tests/f09-mock-payment.test.ts (8 tests)
+ ✓ tests/f10-refund-return.test.ts (6 tests) 3441ms
+ ✓ tests/f11-admin-analytics.test.ts (3 tests) 1688ms
+
+ Test Files  11 passed (11)
+      Tests  136 passed (136)
+   Duration  71.02s
+
+# Lab 6 Regression Suite (npx vitest run --config server/vitest.lab6.config.ts)
+ ✓ server/tests/lab6-regressions.test.tsx (5 tests) 106ms
+ Test Files  1 passed (1)  |  Tests  5 passed (5)  |  Duration  1.88s
+```
+
+> **CI Pipeline Verification (`.github/workflows/ci-docker.yml` — `test-and-docker`):** บน GitHub Actions (`ubuntu-latest`) รันเพิ่มครบ 4 ขั้นตอน: (1) `deploy/tests/*` syntax + stub + `test_smoke.py`, (2) PostgreSQL 16 `prisma migrate deploy` + `npx vitest run`, (3) `npm --prefix client run build` (Next.js standalone), และ (4) `docker build -t food-ordering:latest .`
+
+---
+
+## D.2 ตัวอย่างโค้ด Automated Test จริง 2 ชุด (Real Test Excerpts: Setup, Assertions & Output)
+
+### Excerpt 1 — Domain & Cross-Feature Business Rule: Multi-Refund `reviewedAt` Reconciliation & Strict ISO-8601 Boundary (`STS-F11-02`)
+**Source:** `tests/f11-admin-analytics.test.ts` (lines 212–322) — verifies `FR-09`, `AC-F11-02`, and cross-feature `Order` + `RefundRequest` aggregation:
+
+```ts
+it('STS-F11-02 filters metrics accurately by strict ISO-8601 date range, attributes resolved refunds by reviewedAt across multiple approved refunds, and rejects non-ISO/invalid/inverted ranges with 400 VALIDATION_ERROR', async () => {
+  const { admin, customer, thaiTea, adminCookie, paidOrder, shippedOrder, completedOrder, pendingOrder, cancelledOrder } =
+    await seedAnalyticsFixture();
+
+  const novDate = new Date('2026-11-10T10:00:00.000Z');
+  const decDate = new Date('2026-12-01T10:00:00.000Z');
+
+  // Order placed & refund requested in Nov, but APPROVED (reviewedAt) in Dec
+  const novApprovedOrder = await createOrder({
+    userId: customer.id,
+    status: OrderStatus.COMPLETED,
+    items: [{ productId: thaiTea.id, quantity: 1 }], // 45.00
+  });
+  await prisma.order.update({ where: { id: novApprovedOrder.id }, data: { createdAt: novDate } });
+  await prisma.refundRequest.create({
+    data: {
+      orderId: novApprovedOrder.id, userId: customer.id,
+      amount: new Prisma.Decimal('45.00'), reason: 'Requested in Nov, approved in Dec',
+      status: RefundStatus.APPROVED, createdAt: novDate, reviewedById: admin.id, reviewedAt: decDate,
+    },
+  });
+  // ... update Dec/Nov order & refund timestamps ...
+
+  const decRes = await api()
+    .get(`${ANALYTICS_SUMMARY_URL}?from=2026-12-01T00:00:00.000Z&to=2026-12-02T00:00:00.000Z`)
+    .set('Cookie', adminCookie);
+
+  expect(decRes.status).toBe(200);
+  expect(decRes.body.data.totalOrders).toBe(3);
+  expect(decRes.body.data.totalRevenue).toBe('184.00'); // 95.00 + 89.00
+  expect(decRes.body.data.netRevenue).toBe('50.00');   // 184.00 - (89.00 + 45.00)
+  expect(decRes.body.data.refundSummary).toEqual({
+    requested: 1, approved: 2, rejected: 0, refundedAmount: '134.00',
+  });
+
+  // Strict ISO-8601 rejection (non-ISO JS strings, missing timezone, invalid calendar dates)
+  for (const invalidValue of ['not-a-date', '2026/12/01', 'Dec 1 2026', '2026-12-01T10:00:00', '2026-02-30', '2026-02-30T10:00:00.000Z', '2026-99-99']) {
+    const badRes = await api().get(`${ANALYTICS_SUMMARY_URL}?from=${encodeURIComponent(invalidValue)}`).set('Cookie', adminCookie);
+    expect(badRes.status).toBe(400);
+    expect(errorCode(badRes)).toBe('VALIDATION_ERROR');
+  }
+});
+```
+**Observed Execution Output (`bd0a852`):**
+```text
+✓ F-11 Admin Sales Analytics Dashboard > STS-F11-02 filters metrics accurately by strict ISO-8601 date range, attributes resolved refunds by reviewedAt across multiple approved refunds, and rejects non-ISO/invalid/inverted ranges with 400 VALIDATION_ERROR  580ms
+```
+
+### Excerpt 2 — Access Restriction: `401 UNAUTHORIZED`, `403 FORBIDDEN_ROLE` & `403 FORBIDDEN_RESOURCE` (`STS-F10-06`)
+**Source:** `tests/f10-refund-return.test.ts` (lines 373–434) — verifies `NFR-01` & `AC-F10-06` across unauthenticated, cross-role, and cross-customer boundaries:
+
+```ts
+it('STS-F10-06 enforces 401 UNAUTHORIZED, 403 FORBIDDEN_ROLE, and 403 FORBIDDEN_RESOURCE across refund endpoints', async () => {
+  const { paidOrder, cookieA, cookieB, adminCookie } = await seedRefundFixture();
+
+  // 1. Unauthenticated guest denied with 401
+  expect((await api().post(`${ORDERS_URL}/${paidOrder.id}/refunds`).send({ reason: 'Guest refund attempt' })).status).toBe(401);
+  expect((await api().get(ADMIN_REFUNDS_URL)).status).toBe(401);
+
+  // 2. Admin forbidden from submitting customer refund -> 403 FORBIDDEN_ROLE
+  const adminPost = await api().post(`${ORDERS_URL}/${paidOrder.id}/refunds`).set('Cookie', adminCookie).send({ reason: 'Admin impersonating customer' });
+  expect(adminPost.status).toBe(403);
+  expect(errorCode(adminPost)).toBe('FORBIDDEN_ROLE');
+
+  // 3. Customer B forbidden from submitting/reading Customer A's order refund -> 403 FORBIDDEN_RESOURCE (zero leak)
+  const custBPost = await api().post(`${ORDERS_URL}/${paidOrder.id}/refunds`).set('Cookie', cookieB).send({ reason: 'Customer B accessing Customer A order' });
+  expect(custBPost.status).toBe(403);
+  expect(errorCode(custBPost)).toBe('FORBIDDEN_RESOURCE');
+  expect(JSON.stringify(custBPost.body)).not.toContain(paidOrder.id);
+
+  // 4. Customer forbidden from Admin refund list/approval -> 403 FORBIDDEN_ROLE
+  const created = await api().post(`${ORDERS_URL}/${paidOrder.id}/refunds`).set('Cookie', cookieA).send({ reason: 'Owner legitimate refund request' });
+  const custAdminApprove = await api().patch(`${ADMIN_REFUNDS_URL}/${created.body.data.id}`).set('Cookie', cookieA).send({ decision: 'APPROVE' });
+  expect(custAdminApprove.status).toBe(403);
+  expect(errorCode(custAdminApprove)).toBe('FORBIDDEN_ROLE');
+});
+```
+**Observed Execution Output (`bd0a852`):**
+```text
+✓ F-10 Post-Payment Refund & Return Workflow (EX-03) > STS-F10-06 enforces 401 UNAUTHORIZED, 403 FORBIDDEN_ROLE, and 403 FORBIDDEN_RESOURCE across refund endpoints  484ms
+```
+
+---
+
+## D.3 การทดสอบยอมรับอิสระและการทดสอบซ้ำ (Independent UAT & Cross-Tester Re-Test Matrix)
+
+### 1. Accepted Baseline Independent Partner UAT (Lab 6 — `TH-040 Pun&Ice`)
+- **Partner Testers:** กฤตเมธ นิยมธรรม (`67070501053`) & วชิรวิทย์ พจน์จำเนียร (`67070505206`)
+- **Assessed Release:** `09c173b` (`food-ordering-00013-7xn`, Deploy Run `#46121352266`, 28 Nov 2026)
+- **Result:** `UAT-01`–`UAT-05` **5/5 PASS** (Issues `#23` & `#24` fixed in `ab3e0cc`, independently retested & closed; recorded in `docs/lab6/part-d-signoff.md`).
+
+### 2. Final Integrated Independent UAT Re-Test Plan & Record (`v3.0.0-final`)
+> **Independence Rule:** ผู้ทดสอบต้อง **ไม่ใช่** ผู้เขียนโค้ดฟีเจอร์นั้น (`@helloiamyok` ทดสอบฟีเจอร์ที่ `@supxrpoxm` เขียน; `@supxrpoxm` ทดสอบฟีเจอร์ที่ `@helloiamyok` เขียน) โดยนำเคส Lab 6 (`UAT-01`–`UAT-05`) มาทดสอบซ้ำหลังการเปลี่ยนแปลงใน Lab 7 / Sprint 2 / Sprint 3 และเพิ่มเคส `UAT-06`–`UAT-09`
+
+| Case ID | Reused / New Scope (Feature) | Code Author | Independent Tester (Non-Author) | Expected Outcome | Final `v3.0.0-final` Status & Actual Result |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| **`UAT-01`** | Lab 6 Reuse: Public Catalog & Normal Order (`F-01`, `F-02`, `F-03`) | `@supxrpoxm` | Rattananan (`@helloiamyok`) | Guest views catalog; unauth order rejected (`401`); Customer A places order (`PENDING`, server total, stock `-qty`) | Lab 6 Partner: **PASS (`09c173b`)** · Final Re-test: **PENDING `v3.0.0-final` deploy** |
+| **`UAT-02`** | Lab 6 Reuse + `CR #25`: Stock Boundary, Rollback & Self-Cancel (`F-02`, `F-03`) | `@supxrpoxm` | Rattananan (`@helloiamyok`) | Qty `> stock` returns `409 INSUFFICIENT_STOCK`; self-cancelling `PENDING` restores stock atomically | Lab 6 Partner: **PASS (`09c173b`)** · Final Re-test: **PENDING `v3.0.0-final` deploy** |
+| **`UAT-03`** | Lab 6 Reuse + Sprint 2/3 RBAC: Role & Cross-Customer Isolation (`F-05`, `NFR-01`) | Both | Cross-verified (Both) | `ADMIN` cannot place/cart/pay/refund (`403`); `customer-b` denied on `customer`'s order/payment/refund (`403`); `CUSTOMER` denied on `/admin/*` (`403`) | Lab 6 Partner: **PASS (`09c173b`)** · Final Re-test: **PENDING `v3.0.0-final` deploy** |
+| **`UAT-04`** | Lab 6 Reuse: Price Integrity & Invalid Quantity (`BR-01`, `BR-02`) | `@supxrpoxm` | Rattananan (`@helloiamyok`) | Forged `unitPrice` -> `400 CLIENT_PRICE_NOT_ALLOWED`; `qty <= 0` -> `400 VALIDATION_ERROR`; DB unchanged | Lab 6 Partner: **PASS (`09c173b`)** · Final Re-test: **PENDING `v3.0.0-final` deploy** |
+| **`UAT-05`** | Lab 6 Reuse: Admin Order Lifecycle & Persistence (`F-04`) | `@supxrpoxm` | Rattananan (`@helloiamyok`) | Valid transitions persist across reload; illegal `SHIPPED -> PAID` returns `400 INVALID_STATUS_TRANSITION` | Lab 6 Partner: **PASS (`09c173b`)** · Final Re-test: **PENDING `v3.0.0-final` deploy** |
+| **`UAT-06`** | Sprint 2 New: Persistent Cart, Search/Multi-Category & Mock Payment (`F-07`, `F-08`, `F-09`) | `@supxrpoxm` | Rattananan (`@helloiamyok`) | Multi-category filter works; cart persists across reload; `DECLINE` -> `402` keeps `PENDING`; `APPROVE` -> `PAID` + `providerRef` | **PENDING `v3.0.0-final` deploy** |
+| **`UAT-07`** | Sprint 3 New: Suppliers, Low-Stock & Atomic Restock (`F-06`) | `@helloiamyok` | Panuwat (`@supxrpoxm`) | Duplicate supplier (different case) -> `409 DUPLICATE_SUPPLIER`; restock updates stock & writes audit movement | **PENDING `v3.0.0-final` deploy** |
+| **`UAT-08`** | Sprint 3 New: Post-Payment Refund Request & Admin Approval w/ Restock (`F-10`) | `@helloiamyok` | Panuwat (`@supxrpoxm`) | Customer requests refund on `PAID` order; Admin approves with `restockItems: true`; stock restores & ledger records `ADJUSTMENT` | **PENDING `v3.0.0-final` deploy** |
+| **`UAT-09`** | Sprint 3 New: Admin Sales Analytics & Strict ISO Date Filter (`F-11`) | `@helloiamyok` | Panuwat (`@supxrpoxm`) | `/admin/analytics` shows accurate Gross/Approved Refunds/Net Revenue & Top 10; invalid/inverted date -> `400 VALIDATION_ERROR`; Customer -> `403` | **PENDING `v3.0.0-final` deploy** |
+
+---
+
+## D.4 ทะเบียนข้อบกพร่อง ข้อจำกัด และหนี้ทางเทคนิค (Defect, Limitation & Technical Debt Register)
+
+### 1. Defect Status Register (All Accepted Defects Resolved — 0 Open Code Defects)
+| Defect ID | Severity | Source | Affected Behavior | Fix & Re-Test Version | Final Status |
+| :--- | :---: | :--- | :--- | :--- | :---: |
+| `DEF-L6-23` | Minor | Lab 6 UAT (`TH-040`, Issue `#23`) | Order confirmation parsed `result.orderId` instead of `data.id`, displaying `undefined` without redirect | Fixed `ab3e0cc`; retested `09c173b` (`food-ordering-00013-7xn`); regressions `REG-23-01/02` | **CLOSED** |
+| `DEF-L6-24` | Major | Lab 6 UAT (`TH-040`, Issue `#24`) | `prisma.user.upsert` used `update: {}` (stale passwords/roles) & header lacked `/api/auth/me` session identity | Fixed `ab3e0cc`; retested `09c173b`; regressions `REG-24-SEED-01`, `REG-24-ME-01/02` | **CLOSED** |
+| `DEF-S1-CR25` | Major | Lab 7 CR (`Issue #25`, `PR #26`) | Cancelling an order did not return reserved `OrderItem.quantity` to `Product.stockQuantity` (inventory leakage) | Fixed `6b1ea89` / `f84d19a` (`food-ordering-00014-98t`); verified `STS-F02-13`..`18`, `STS-F04-05`..`08` | **CLOSED** |
+| `OBS-L6-01` | Minor (UI) | Lab 6 UAT comment (`#23`) | Signed-in customer on `/order` still saw *"You'll need to sign in before placing your order."* | Resolved in Sprint 2 `F-07` (`16d7e21`, PR `#30` `7f4962b`) | **CLOSED** |
+| `OBS-L6-02` | Minor (UI) | Lab 5/6 rollout (`3e1b192`) | Interim `"Release 2"` text banner remained on `/products` heading | Removed in Sprint 2 `F-08` (`62d32c0`, PR `#31` `b6bbeb0`) | **CLOSED** |
+| `DEF-PR33-01` | Major | Sprint 3 PR `#33` Review (`@supxrpoxm`) | `suppliers.name` unique index was case-sensitive (`Acme` vs `acme`) and service pre-check had concurrent race | Fixed `713aca9` (`normalized_name` + `suppliers_name_lower_key` DB index + concurrent test); merged `201d14c` (`food-ordering-00027-xpn`) | **CLOSED** |
+| `DEF-F11-01` | Medium | Sprint 3 `F-11` PR Review (`@supxrpoxm`) | `parseOptionalIsoDate` accepted non-ISO JS strings & rolled over `2026-02-30`; approved refunds filtered by `createdAt` instead of `reviewedAt` | Fixed `bd0a852` (strict ISO-8601 regex/calendar parser + `reviewedAt` query split + multi-approved refund test); verified `141/141` PASS | **CLOSED** |
+
+### 2. Known Limitations & Technical Debt *(Strictly non-feature compromises — NOT unfinished required features)*
+| ID | Category | Description & Impact | Sensible Next Action |
+| :--- | :---: | :--- | :--- |
+| `TD-01` | Tech Debt (Security) | **Stateless JWT Logout (`STS-F05-05`):** Clearing the `HttpOnly` cookie logs out the browser, but an externally copied JWT remains valid until expiry because there is no server-side revocation store. *Impact:* Short window of residual token validity if stolen before expiry. | Add a short-lived access + refresh token pair or Redis/PostgreSQL token denylist checked in `authenticate` middleware. |
+| `TD-02` | Known Limitation (Scope) | **Mock Payment Gateway (`F-09` / `EX-01`):** Simulates `MOCK_CARD` / `MOCK_PROMPTPAY` deterministically without connecting to a real bank/PSP per course safety boundaries. *Impact:* No real money movement or external webhook retries. | Swap `mockPaymentGateway.ts` adapter behind its existing interface with Stripe/Omise SDK + HMAC webhook verification. |
+| `TD-03` | Known Limitation (Scope) | **Synthetic Accounts & Merged `ADMIN` Role (`Decision-04`):** Uses seeded accounts without public self-registration and merges kitchen staff permissions into `Role.ADMIN`. *Impact:* Cannot restrict kitchen operators from financial analytics/refund approval separately. | Add email-verified self-registration flow and introduce `Role.STAFF` enum value with narrowed `/admin/orders` permissions. |
+| `TD-04` | Tech Debt (DevEx) | **Windows Local Next.js Standalone Packaging (`EPERM`):** `npm --prefix client run build` compiles TypeScript/pages cleanly on Windows then hits a Windows filesystem `EPERM` copy quirk on `.next/standalone`; Linux CI (`ubuntu-latest`) & Docker builds succeed cleanly. *Impact:* Windows devs verify builds via `tsc --noEmit` + Docker/CI. | Pin/upgrade Next.js standalone tracer or build container images via Docker/WSL2 on Windows hosts. |
+
+### 3. Remaining Unresolved Blockers (Plain Disclosure)
+- **Code / Test Blockers:** **NONE (0).**
+- **Operational Pre-Submission Gates (Pending before 13 Dec 2026):**
+  1. Teammate approval & merge of `feat/s3-f11-analytics` into `main` -> automatic Cloud Run `Deploy demo` -> create immutable tag `v3.0.0-final`.
+  2. Execute Independent UAT Re-test (`UAT-01`–`UAT-09`) & record Demonstration Video (`<= 4 min`, both students presenting together) on live `v3.0.0-final`.
+
+---
+
+## D.5 การ Deploy ผ่าน Pipeline และความคงทนของข้อมูล (Deployment & Data Durability)
+
+- **Automated Delivery Pipeline:** `.github/workflows/ci-docker.yml` (`test-and-docker`) -> `.github/workflows/deploy.yml` (Keyless Workload Identity Federation -> Artifact Registry `asia-southeast1-docker.pkg.dev/cpe334-th-048-p4/food-ordering/food-ordering:<40-char-sha>` -> `deploy/release.sh` digest verification -> Cloud Run Job `food-ordering-migrate` executing `prisma migrate deploy` + idempotent seed -> Cloud Run Service `food-ordering` 100% traffic -> `python3 deploy/smoke_test.py`).
+- **Rollback Safety:** `workflow_dispatch` on `main` with `image_tag=<40-char-sha>` skips build/migrations and points Cloud Run back to the prior verified digest (safe because all 5 Prisma SQL migrations are strictly additive).
+- **Verified Live Cloud Run Trail:**
+  - Lab 6: `food-ordering-00013-7xn` (`Deploy demo` Run `#46121352266`, `09c173b`)
+  - Lab 7: `food-ordering-00014-98t` (`Deploy demo` Run `#46287887898`, `f84d19a`)
+  - Deliverable 2 (`v2.1.0-d2-rc1`): `food-ordering-00027-xpn` (`Deploy demo` Run `#29` / `47041172550`, `201d14c`, `food-ordering-migrate-rsl52` SUCCEEDED, `smoke_test.py` PASS)
+  - Final (`v3.0.0-final`): *Pending PR merge to `main`; record final revision, Run ID, digest, and post-redeploy persistence check immediately after deploy.*
+- **Data Durability Across Restart / Redeployment Proof:** Because Cloud SQL PostgreSQL is external to the stateless Cloud Run container, records created before redeployments persist durably across revisions — verified directly on live Cloud Run where Lab 7 order `607D2C7C` (`฿174.00`, created on revision `00014-98t`) and Sprint 2 order `F5744801` (`฿79.00`) remained intact and queryable on `/admin/orders` after subsequent redeployments (captured in `docs/deliverable-2/images/partB_s2_rejection_auth.png`; to be re-confirmed after `v3.0.0-final` rollout).
+
+---
+
+## D.6 คู่มือติดตั้งและใช้งานซ้ำอย่างปลอดภัย (Reproducible Setup Summary — Synced with `README.md`)
+
+- **Dependencies:** Node.js `24+`, npm `10+`, Docker & Docker Compose (PostgreSQL `16-alpine`), Python `3.11+` (for `deploy/smoke_test.py`).
+- **Environment Variables (Placeholders Only — Zero Real Secrets in Git/PDF):**
+  - Server (`server/.env` from `server/.env.example`): `NODE_ENV=development`, `PORT=3001`, `DATABASE_URL="postgresql://food_ordering:food_ordering@localhost:5433/food_ordering?schema=public"`, `JWT_SECRET="replace-with-local-random-secret"`, `BCRYPT_SALT_ROUNDS=10`, `SEED_DEMO_DATA="true"`, `ADMIN_PASSWORD`, `DEMO_USER_PASSWORD`, `DEMO_USER_B_PASSWORD` (all placeholders locally; GCP Secret Manager in production).
+  - Client (`client/.env.local` from `client/.env.example`): `API_ORIGIN="http://localhost:3001"`.
+- **Reproducible Commands (Detailed Guide Maintained in `README.md`):**
+  - Full Docker stack (DB + `prisma migrate deploy` + seed + API + Next.js): `docker compose up --build`
+  - Native dev DB + migrations + seed: `npm run db:up && npm run db:wait` → `npx prisma migrate deploy --schema server/prisma/schema.prisma` → `npm run seed`
+  - Run app locally: `npm run dev:server` (port `3001`) and `npm run dev:client` (port `3000`)
+  - Verify build & tests: `npm run typecheck`, `npm --prefix server run build`, `npx --prefix client tsc --noEmit`, `npx vitest run`, `npx vitest run --config server/vitest.lab6.config.ts`, `docker build -t food-ordering:latest .`, `python3 deploy/smoke_test.py <SERVICE_URL>`
+- **Safe Synthetic Test Accounts:** `admin@example.com` (`ADMIN`), `customer@example.com` (`CUSTOMER`), `customer-b@example.com` (`CUSTOMER`) provisioned idempotently by `server/prisma/seed.ts` (7 menu items across 3 categories); Cloud Run passwords are provided solely via the private course handoff.
+
+---
+
+## D.7 การทบทวน Product Definition of Done (DoD Review Against Evidence)
+
+| DoD Criterion | Concrete Evidence | Status |
+| :--- | :--- | :---: |
+| **1. Required Product Behavior (`F-01`–`F-11`)** | All 11 features & 19 requirements implemented end-to-end (UI + Express API + PostgreSQL 16) with zero unimplemented baseline scope | **MET** |
+| **2. Automated & Regression Verification** | `136/136` integration tests (`f01`–`f11`) + `5/5` Lab 6 regressions = **141/141 PASS** (`0 failed`, `0 skipped`), typechecks & server build clean (`bd0a852`) | **MET** |
+| **3. Peer Code Review & Integration** | Bidirectional substantive reviews across all 3 Sprints (`PR #26`, `#30`–`#33`, `feat/s3-f11-analytics`) catching real defects (`713aca9`, `bd0a852`); protected `main` with `test-and-docker` | **MET** *(final PR merge pending `@supxrpoxm`)* |
+| **4. Independent Acceptance (UAT & Re-Test)** | Lab 6 partner `TH-040 Pun&Ice` accepted Sprint 1 (`09c173b`, 5/5 PASS, `#23`/`#24` closed); Final cross-tester UAT matrix (`UAT-01`–`UAT-09`) prepared | **PENDING** *(execute live on `v3.0.0-final` post-merge)* |
+| **5. Cloud Deployment & Data Durability** | Live on GCP Cloud Run (`asia-southeast1`) + Cloud SQL through `v2.1.0-d2-rc1` (`food-ordering-00027-xpn`, Run `#29`, `smoke_test.py` PASS); cross-revision durability verified | **IN PROGRESS** *(`v3.0.0-final` auto-deploys on PR merge)* |
+| **6. Engineering Documentation Sync** | `README.md`, `docs/srs.md`, `docs/features.md`, `docs/system-sds.md`, `docs/traceability.md`, `docs/sprints/sprint-3/f-11-contract.md`, and `docs/final-delivery-evidence-log.md` (Parts A–D) fully synchronized | **MET** |
+| **7. Configuration & Secret Hygiene** | `docker-compose.yml` (`prisma migrate deploy` + `DEMO_USER_B_PASSWORD`), `server/.env.example`, `client/.env.example` current; **0 real secrets/passwords/tokens** in Git or docs | **MET** |
+
+---
+
 # CONSOLIDATED WORK LOG — บันทึกงานที่ทำทั้งหมดไว้รวมทำ Final PDF
 
 ## 1. ประวัติ Release Tags & Milestones ที่ยืนยันแล้วใน Git
@@ -283,7 +512,7 @@
 | Lab 7 CR #25 | `f84d19a` (PR #26) | 2026-11-30 | Customer Self-Cancellation + Atomic Stock Restoration (`PENDING`..`READY -> CANCELLED`) |
 | `v2.0.0-sprint2` | `d8bdcb9` (PRs #30, #31, #32) | 2026-12-03 | Sprint 2 Complete (`F-07` `7f4962b`, `F-08` `b6bbeb0`, `F-09` `644555f`) |
 | `v2.1.0-d2-rc1` | `201d14c` (PR #33) | 2026-12-03 | Deliverable 2 RC (`F-06` + `F-10`; Cloud Run `food-ordering-00027-xpn`, Deploy Run `#29` `47041172550`) |
-| `v3.0.0-final-rc` (`feat/s3-f11-analytics`) | `567a949` -> `43c7066` -> `132110b` -> `bd0a852` -> `468c6fa` -> *(Part C docs commit)* | 2026-12-03 | `F-11` Admin Sales Analytics Dashboard + Teammate Review Fixes (`bd0a852`) + Final README/Specs + Consolidated Part A, Part B & Part C Evidence Log |
+| `v3.0.0-final-rc` (`feat/s3-f11-analytics`) | `567a949` -> `43c7066` -> `132110b` -> `bd0a852` -> `468c6fa` -> `df12174` -> *(Part D docs commit)* | 2026-12-03 – 12-04 | `F-11` Admin Sales Analytics Dashboard + Teammate Review Fixes (`bd0a852`) + Final README/Specs + Consolidated Part A, B, C & D Evidence Log |
 
 ## 2. รายการ Peer Code Reviews ที่พบและแก้ไขจริง (ใช้ใน Part B & Part D)
 1. **PR #33 (`F-06` Supplier Uniqueness Race Condition — Review by `@supxrpoxm`):**
@@ -298,7 +527,7 @@
 - **Backend (`F-11`):** `server/src/services/analyticsService.ts`, `server/src/routes/adminAnalyticsRoutes.ts`, `server/src/app.ts`
 - **Frontend (`F-11`):** `client/app/admin/analytics/page.tsx`, `client/app/api.ts`, `client/app/auth-header.tsx`
 - **Automated Tests:** `tests/f11-admin-analytics.test.ts`
-- **Setup & Docs:** `README.md`, `docker-compose.yml` (เพิ่ม `DEMO_USER_B_PASSWORD` + เปลี่ยนเป็น `prisma migrate deploy`), `server/.env.example`, `client/.env.example`, `docs/sprints/sprint-3/f-11-contract.md`, `docs/features.md`, `docs/srs.md`, `docs/system-sds.md`, `docs/traceability.md`, `docs/final-delivery-evidence-log.md` (รวมเนื้อหา **Part A + Part B + Part C** และ Work Log ครบแล้ว)
+- **Setup & Docs:** `README.md`, `docker-compose.yml` (เพิ่ม `DEMO_USER_B_PASSWORD` + เปลี่ยนเป็น `prisma migrate deploy`), `server/.env.example`, `client/.env.example`, `docs/sprints/sprint-3/f-11-contract.md`, `docs/features.md`, `docs/srs.md`, `docs/system-sds.md`, `docs/traceability.md`, `docs/final-delivery-evidence-log.md` (รวมเนื้อหา **Part A + Part B + Part C + Part D** และ Work Log ครบแล้ว)
 
 ## 4. ผลการรัน Build & Automated Test ล่าสุด (หลังแก้ Review Fixes แล้ว)
 - `npm run typecheck`: **PASS** (0 errors)
