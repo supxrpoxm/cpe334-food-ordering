@@ -50,7 +50,7 @@
 | **Part C** | Sprint 3 Contracts, Working Progress & Remaining Work Plan | `docs/deliverable-2/03_part_c_sprint3.md` | pp. 26–37 | `F-06` (`EX-02`), `F-10` (`EX-03`), `F-11` (Planned), `EVID-C-01`–`03`, `EVID-C-PR-33`, `PLAN-S3` |
 | **Part D** | Updated SRS, Feature Inventory, System SDS & Traceability Matrix | `docs/deliverable-2/04_part_d_traceability.md` | pp. 38–43 | `SRS`, `SDS`, `RTM-01`, `GAP-01`–`05` |
 | **Part E** | Integrated Release Candidate, GCP Verification, Setup & Plan to Dec 13 | `docs/deliverable-2/05_part_e_release_gcp.md` | pp. 44–49 | `EVID-E-CI-01`, `EVID-E-GCP-01`, `EVID-E-SMOKE-01`, `PLAN-DEC13` |
-| **Appendix** | Complete Deliverable 2 Source Code, SQL Migrations & Sprint 3 TDD Suites | `docs/deliverable-2/06_appendix_source_code.md` | pp. 50–82 | `CODE-A1`–`A6` (`F-06`, `F-07`, `F-09`, `F-10`) |
+| **Appendix** | Complete Deliverable 2 Source Code, SQL Migrations & Sprint 3 TDD Suites | `docs/deliverable-2/06_appendix_source_code.md` | pp. 50–53 | `CODE-A1`–`A6` (`F-06`, `F-07`, `F-09`, `F-10`) |
 
 ---
 
