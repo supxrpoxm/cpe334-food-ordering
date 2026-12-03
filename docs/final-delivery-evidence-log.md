@@ -5,7 +5,7 @@
 > **Repository:** `https://github.com/supxrpoxm/cpe334-food-ordering`  
 > **Live Cloud Run URL:** `https://food-ordering-905668196750.asia-southeast1.run.app`  
 > **Branch / Release Candidate:** `feat/s3-f11-analytics` (`v3.0.0-final-rc` -> target immutable tag `v3.0.0-final` on `main` after PR merge & deploy)  
-> **Purpose of This File:** Consolidates **(1) Part A: Final Working Product (35 pts)**, **(2) Part B: Engineering Process and Team Evidence (15 pts)**, and **(3) the full chronological log of all code, tests, migrations, and peer-review fixes** so no information is lost when compiling the final self-contained PDF.
+> **Purpose of This File:** Consolidates **(1) Part A: Final Working Product (35 pts)**, **(2) Part B: Engineering Process and Team Evidence (15 pts)**, **(3) Part C: Final Requirements and Verification Traceability (20 pts)**, and **(4) the full chronological log of all code, tests, migrations, and peer-review fixes** so no information is lost when compiling the final self-contained PDF.
 
 ---
 
@@ -205,6 +205,73 @@
 
 ---
 
+# PART C — Final Requirements and Verification Traceability (20 คะแนน)
+
+## C.1 แผนผังเอกสารวิศวกรรมฉบับสมบูรณ์ในภาคผนวก (Final PDF Appendices Map & Cross-References)
+
+เอกสารออกแบบและข้อกำหนดทั้งหมดใน Repository ได้รับการอัปเดตให้ตรงกับพฤติกรรมจริงของระบบเวอร์ชันล่าสุด (`v3.0.0-final-rc` @ `bd0a852`) ครบ 100% เพื่อนำไปบรรจุไว้ใน **ภาคผนวก (Appendices)** ท้ายเล่ม Final PDF โดยไม่ต้องเปิดไฟล์ภายนอก และอ้างอิงเลขหน้าจากเนื้อหาหลัก:
+
+| Appendix ID | Required Engineering Document | Repository Source File (Up-to-Date) | Version / Sync Commit | Contents Included in PDF Appendix | PDF Page Ref |
+| :---: | :--- | :--- | :---: | :--- | :---: |
+| **App. C-1** | **Final Software Requirements Specification (SRS)** | `docs/srs.md` | `v3.0.0-final-rc` (`bd0a852`) | Stakeholder problem, 3 Actors, full Sprints 1–3 scope, Explicit Exclusions, `FR-01`–`09`, `BR-01`–`07`, `NFR-01`–`03` | *TBD on PDF build* |
+| **App. C-2** | **Final Feature Inventory** | `docs/features.md` | `v3.0.0-final-rc` (`bd0a852`) | Complete 11-feature catalog (`F-01`–`F-11`) mapped to requirements, sprints, actors & verified status | *TBD on PDF build* |
+| **App. C-3** | **Final System-Level SDS** | `docs/system-sds.md` | `v3.0.0-final-rc` (`bd0a852`) | 3-tier architecture (Next.js/Express/PostgreSQL), 11 relational tables, 5 additive SQL migrations, full Access & Authorization Matrix, Cloud Run/WIF topology | *TBD on PDF build* |
+| **App. C-4** | **Sprint 1 & Lab 7 CR #25 Feature Contracts (AC/STS)** | `docs/sprints/sprint-1/f-01-contract.md` .. `f-05-contract.md` + `docs/lab7-change-contract.md` | `v1.1-lab7-cr#25` (`f84d19a`) | Full `F-01`–`F-05` + `CR #25` contracts, UI/API/DB definitions, AC & STS | *TBD on PDF build* |
+| **App. C-5** | **Sprint 2 Feature Contracts (AC/STS)** | `docs/deliverable-2/02_part_b_sprint2.md` (§1.1–§1.3) | `v2.0.0-sprint2` (`d8bdcb9`) | Full `F-07` Cart, `F-08` Search/Filter, `F-09` Mock Payment (`EX-01`) contracts, AC & STS | *TBD on PDF build* |
+| **App. C-6** | **Sprint 3 Feature Contracts (AC/STS)** | `docs/deliverable-2/03_part_c_sprint3.md` (§1.1–§1.2) + `docs/sprints/sprint-3/f-11-contract.md` | `v3.0.0-final-rc` (`bd0a852`) | Full `F-06` Inventory/Suppliers (`EX-02` + case-insensitive index), `F-10` Refunds (`EX-03`), `F-11` Analytics (strict ISO-8601 + `reviewedAt`) contracts, AC & STS | *TBD on PDF build* |
+
+---
+
+## C.2 ตารางตามรอยข้อกำหนดครบทุก ID (Final Requirement-to-Verification Traceability Matrix — All 19 Baseline IDs)
+
+> Synchronized verbatim with `docs/traceability.md` (`v3.0.0-final-rc`). Every baseline requirement ID (`FR-01`–`FR-09`, `BR-01`–`BR-07`, `NFR-01`–`NFR-03`) is mapped to its feature, sprint, AC/target, planned test, actual test file/verification method, and honest execution status on commit **`bd0a852`** (**141/141 PASS: 136 Vitest integration + 5 Lab 6 regressions; 0 failed, 0 skipped**).
+
+| Req ID | Feature / Responsibility | Sprint | AC or Measurable Target | Planned Test | Actual Verification (File / Method) | Final Result & Version |
+| :--- | :--- | :---: | :--- | :--- | :--- | :--- |
+| **`FR-01`** | `F-01` Product Catalog Browsing | Sprint 1 | `AC-F01-01`–`03` (active catalog, price, live stock, pagination) | `STS-F01-01`–`03` | `tests/f01-product-catalog.test.ts` (9 tests) | **PASS** (`v1.0.0-sprint1` → `bd0a852`) |
+| **`FR-02`** | `F-02` Customer Order Placement & Self-Cancel (`CR #25`) | Sprint 1 + Lab 7 | `AC-02`, `AC-02.1`–`02.6` (create `PENDING`, view own, cancel `PENDING` + restock) | `STS-F02-01`–`18`; `REG-23-01`–`02` | `tests/f02-order-placement.test.ts` (37 tests); `server/tests/lab6-regressions.test.tsx` | **PASS** (`f84d19a` → `bd0a852`) |
+| **`FR-03`** | `F-04` Admin Order Status Lifecycle (`CR #25`) | Sprint 1 + Lab 7 | `AC-F04-01`–`04` (list/filter all, validated transitions, audit history, cancel restock) | `STS-F04-01`–`08` | `tests/f04-admin-order-status.test.ts` (19 tests) | **PASS** (`f84d19a` → `bd0a852`) |
+| **`FR-04`** | `F-07` Persistent Shopping Cart & Checkout | Sprint 2 | `AC-F07-01`–`06` (CRUD persistent `cart_items`, atomic checkout) | `STS-F07-01`–`08` | `tests/f07-cart-management.test.ts` (8 tests) | **PASS** (`v2.0.0-sprint2` → `bd0a852`) |
+| **`FR-05`** | `F-08` Advanced Search & Multi-Category Filter | Sprint 2 | `AC-F08-01`–`05` (name/desc search, multi-category, price/stock/sort, `/categories`) | `STS-F08-01`–`06` | `tests/f08-advanced-search-filter.test.ts` (6 tests) | **PASS** (`v2.0.0-sprint2` → `bd0a852`) |
+| **`FR-06`** | `F-09` Mock Payment Gateway (`EX-01`) | Sprint 2 | `AC-F09-01`–`06` (`MOCK_CARD`/`MOCK_PROMPTPAY`, `APPROVE`/`DECLINE`, history) | `STS-F09-01`–`08` | `tests/f09-mock-payment.test.ts` (8 tests) | **PASS** (`v2.0.0-sprint2` → `bd0a852`) |
+| **`FR-07`** | `F-06` Advanced Inventory & Supplier Mgmt (`EX-02`) | Sprint 3 | `AC-F06-01`–`06` (suppliers, low-stock threshold, atomic restock, movement ledger) | `STS-F06-01`–`06` | `tests/f06-inventory-supplier.test.ts` (6 tests) | **PASS** (`v2.1.0-d2-rc1` → `bd0a852`) |
+| **`FR-08`** | `F-10` Post-Payment Refund & Return (`EX-03`) | Sprint 3 | `AC-F10-01`–`06` (submit on `PAID`/`SHIPPED`/`COMPLETED`, Admin approve/reject + optional restock) | `STS-F10-01`–`06` | `tests/f10-refund-return.test.ts` (6 tests) | **PASS** (`v2.1.0-d2-rc1` → `bd0a852`) |
+| **`FR-09`** | `F-11` Admin Sales Analytics Dashboard | Sprint 3 | `AC-F11-01`–`03` (gross/refund/net revenue, 8 statuses, Top 10, strict ISO-8601 + `reviewedAt`) | `STS-F11-01`–`03` | `tests/f11-admin-analytics.test.ts` (3 tests) | **PASS** (RED `567a949` → GREEN `43c7066` → Fix `bd0a852`) |
+| **`BR-01`** | `F-03` Stock Validation & Atomic Restock | Sprint 1 + Lab 7 | Reject `qty > stock` (`409`) / `qty <= 0` (`400`); atomic non-duplicating restock on cancel | `STS-F03-*`, `STS-F02-13/16/17`, `STS-F04-05`–`07` | `tests/f03-stock-pricing-engine.test.ts` (15 tests), `f02`, `f04` | **PASS** (`bd0a852`) |
+| **`BR-02`** | `F-03` Authoritative Server-Side Pricing | Sprint 1 + Sprint 2 | Reject client price (`400 CLIENT_PRICE_NOT_ALLOWED`); compute totals strictly from DB price | `STS-F03-*`, `STS-F02-04`, `STS-F07-04` | `tests/f03-stock-pricing-engine.test.ts`, `f02`, `f07` | **PASS** (`bd0a852`) |
+| **`BR-03`** | `F-04`/`F-02`/`F-09` Order State Machine | Sprint 1 + Lab 7 + S2 | Enforce legal transitions only (`COMPLETED`/`CANCELLED` terminal); customer cancel `PENDING` only | `STS-F04-02`–`08`, `STS-F02-13`–`17`, `STS-F09-04/06` | `tests/f04-admin-order-status.test.ts`, `f02`, `f09` | **PASS** (`bd0a852`) |
+| **`BR-04`** | `F-07` Cart Integrity & Atomic Checkout | Sprint 2 | Active in-stock items only; checkout deducts stock & clears cart in one TX; rollback keeps cart | `STS-F07-03`–`06`, `08` | `tests/f07-cart-management.test.ts` | **PASS** (`bd0a852`) |
+| **`BR-05`** | `F-09` Server Payment Amount & Single Settlement | Sprint 2 | Reject client `amount` (`400`); pay `PENDING` only; `idempotencyKey` + race guard (`409`) | `STS-F09-01`–`05`, `08` | `tests/f09-mock-payment.test.ts` | **PASS** (`bd0a852`) |
+| **`BR-06`** | `F-06` Supplier Uniqueness & Restock Ledger | Sprint 3 | DB-level case-insensitive unique supplier (`409 DUPLICATE_SUPPLIER`); `FOR UPDATE` restock + ledger | `STS-F06-01`–`05` | `tests/f06-inventory-supplier.test.ts` | **PASS** (`713aca9` → `bd0a852`) |
+| **`BR-07`** | `F-10` Refund Eligibility & Single Resolution | Sprint 3 | Eligible paid statuses only (`400`); server `Order.totalAmount`; single active (`409`) & single resolve (`409`) | `STS-F10-01`–`05` | `tests/f10-refund-return.test.ts` | **PASS** (`bd0a852`) |
+| **`NFR-01`** | `F-05` & Cross-Feature Security / RBAC / Isolation | All Sprints | `bcrypt(10)`, `HttpOnly` JWT, `/api/auth/me`, `401` unauth, `403 FORBIDDEN_ROLE`, `403 FORBIDDEN_RESOURCE` | `STS-F05-01`–`13`, `REG-24-*`, `STS-F02-18`, `F04`, `F06`, `F07`, `F09`, `F10`, `F11-03` | `tests/f05-auth-rbac.test.ts` (19 tests) + all 7 protected-feature suites + `lab6-regressions.test.tsx` | **PASS** (`bd0a852` — see §C.3) |
+| **`NFR-02`** | `F-03` & Cross-Feature ACID Transactions | All Sprints | `prisma.$transaction`, `FOR UPDATE` / conditional updates, sorted `productId`, full DB rollback | Concurrency & DB-trigger rollback tests across `f02`–`f10` | `tests/f02`, `f03`, `f04`, `f06`, `f07`, `f09`, `f10` (real PostgreSQL 16) | **PASS** (`bd0a852` — see §C.3) |
+| **`NFR-03`** | Query Structure, Pagination, Docker & Cloud CI/CD | Lab 5 + S2/S3 | Indexed queries, `Promise.all` parallelization, `limit <= 100`, Docker build, CI `test-and-docker`, WIF Cloud Run + `smoke_test.py` | `STS-F08-03/04`, `STS-F11-01/02`, `ci-docker.yml`, `deploy.yml`, `deploy/smoke_test.py` | `tests/f08`, `tests/f11`, GitHub Actions `test-and-docker`, `deploy/tests/*`, Cloud Run smoke test | **PASS (Automated/CI @ `bd0a852`)**; *Live `F-11` Cloud Run deploy pending PR merge (see §C.4)* |
+
+---
+
+## C.3 การตรวจสอบ NFR เทียบกับเป้าหมายที่กำหนดใน SRS (Actual NFR Verification — No Invented Metrics)
+
+> ตามเกณฑ์ Final Delivery: ตรวจวัดเฉพาะเป้าหมายจริงที่ SRS กำหนด (Access Control, ACID Concurrency/Rollback, Query Structure/Pagination, CI/Cloud Pipeline) โดย **ไม่สมมติตัวเลข Performance / RPS ที่ SRS ไม่ได้ระบุ**
+
+| NFR ID | Measurable Target Defined in `docs/srs.md` | Actual Verification Method & Observed Evidence | Target Met? |
+| :--- | :--- | :--- | :---: |
+| **`NFR-01` Security, Auth & RBAC** | 1. Passwords hashed with `bcrypt` cost `10` and never leaked.<br>2. Session stored in `HttpOnly` JWT cookie; `/api/auth/me` validates session.<br>3. Every protected endpoint returns `401 UNAUTHORIZED` (no/expired/bad token), `403 FORBIDDEN_ROLE` (wrong role), and `403 FORBIDDEN_RESOURCE` (cross-customer record). | • `STS-F05-01` & `STS-F05-10` verify `HttpOnly` cookie & `$2a$10$`/`$2b$10$` bcrypt hash with zero password exposure.<br>• `STS-F05-06/07/08/12/13`, `STS-F02-18`, `STS-F04-01/08`, `STS-F06-06`, `STS-F07-07`, `STS-F09-07`, `STS-F10-06`, `STS-F11-03`, and `REG-24-ME-01/02` execute actual HTTP assertions against Express + PostgreSQL 16 across **all 10 protected route groups** — 100% pass.<br>• *Disclosed boundary (`STS-F05-05`):* Stateless JWT remains valid until expiry if copied prior to logout (explicitly tested & documented as technical debt). | **PASS** |
+| **`NFR-02` Data Integrity & ACID Consistency** | 1. All stock-mutating & financial transitions execute atomically under `prisma.$transaction`.<br>2. Row locks (`FOR UPDATE`) + sorted `productId` + conditional updates prevent oversells, double restocks, double settlements, and deadlocks.<br>3. DB errors trigger complete rollback with zero partial writes. | • Real PostgreSQL 16 `Promise.all` concurrency tests pass with exact invariants: `STS-F02-11` (last-item race -> 1 winner), `STS-F02-16` & `STS-F04-07` (concurrent cancel -> single restock), `STS-F03-04/10` (5 concurrent orders -> 0 lost updates), `STS-F06-01` (concurrent `Acme`/`acme` supplier -> 1 `201` + 1 `409`), `STS-F06-05` (concurrent restocks -> exact sum), `STS-F07-08` (concurrent cart checkout -> 1 order), `STS-F09-05` (double-pay & pay-vs-cancel races), `STS-F10-04` (concurrent refund approve -> single restock).<br>• Real DB-trigger rollback tests (`STS-F02-12`, `STS-F06-05`, `STS-F07-05`, `STS-F09-08`, `STS-F10-05`) confirm 0 partial writes on `500 INTERNAL_ERROR`. | **PASS** |
+| **`NFR-03` Query Structure, Pagination, Container & CI/CD** | 1. Catalog & analytics queries use DB indexes + `Promise.all` parallelization; pagination clamps `limit <= 100`.<br>2. Unified multi-stage `Dockerfile` builds cleanly; CI `test-and-docker` runs real PostgreSQL 16 migrations + full Vitest suite.<br>3. Keyless WIF deploys to GCP Cloud Run (`asia-southeast1`) + `deploy/smoke_test.py` passes. | • `STS-F08-03/04` verify `limit=200` clamped to `100`, indexed filtering, and `Promise.all` catalog+count.<br>• `STS-F11-01/02` verify 5-way `Promise.all` parallel aggregations (`order.groupBy`, `order.aggregate`, `refundRequest.count`, `refundRequest.groupBy`, `orderItem.findMany`) with strict ISO-8601 & `reviewedAt` semantics.<br>• `ci-docker.yml` (`test-and-docker`) + `deploy.yml` verified live through Deploy Run `#29` (`food-ordering-00027-xpn`, `smoke_test.py` PASS); final `v3.0.0-final` deploy run will execute automatically upon merging PR `feat/s3-f11-analytics` into `main`. | **PASS** *(pre-merge CI/tests; live `F-11` deploy pending PR merge)* |
+
+---
+
+## C.4 การเปิดเผยข้อมูลอย่างตรงไปตรงมา (Honest Disclosure of Scope, Pending Live Checks & Limitations)
+
+1. **Zero Silent Deletions:** ข้อกำหนด Baseline ทั้ง 19 รายการ (`FR-01`–`09`, `BR-01`–`07`, `NFR-01`–`03`) และฟีเจอร์ทั้ง 11 รายการ (`F-01`–`F-11`) ยังอยู่ครบและตรวจสอบได้ทุกข้อ (0 `FAIL`, 0 `SKIPPED`, 0 `INCOMPLETE` ในชุด Automated Tests `141/141` บน commit `bd0a852`).
+2. **No Premature "PASS" on Unexecuted Post-Merge Steps:**
+   - **Live Cloud Run Deployment of `F-11` (`v3.0.0-final`):** สถานะปัจจุบันคือ **PENDING PR MERGE** — บน Cloud Run จริงตอนนี้ (`food-ordering-00027-xpn`, tag `v2.1.0-d2-rc1`) Deploy ครบ `F-01`–`F-10` แล้ว ส่วน `F-11` (`/admin/analytics`, commit `bd0a852`) ผ่านการทดสอบอัตโนมัติบน PostgreSQL 16 ในเครื่องแล้วและจะ Deploy ขึ้น Cloud Run ทันทีที่เพื่อน Approve & Merge PR `feat/s3-f11-analytics` เข้า `main`
+   - **Final Independent UAT Re-test on `v3.0.0-final`:** สถานะปัจจุบันคือ **PENDING** (ต้องรันจริงบน Cloud Run หลัง Merge + ติด Tag `v3.0.0-final` แล้วจึงบันทึกผล `PASS` พร้อมชื่อผู้ทดสอบและวันที่)
+3. **Explicitly Approved Out-of-Scope Boundaries:** Real bank/PSP settlement (แทนด้วย `F-09` Mock Payment Gateway ตามกฎความปลอดภัยของรายวิชา), Public self-registration/password reset (ใช้ synthetic seeded accounts), และ Role `STAFF` แยกจาก `ADMIN` (`Decision-04`).
+
+---
+
 # CONSOLIDATED WORK LOG — บันทึกงานที่ทำทั้งหมดไว้รวมทำ Final PDF
 
 ## 1. ประวัติ Release Tags & Milestones ที่ยืนยันแล้วใน Git
@@ -216,7 +283,7 @@
 | Lab 7 CR #25 | `f84d19a` (PR #26) | 2026-11-30 | Customer Self-Cancellation + Atomic Stock Restoration (`PENDING`..`READY -> CANCELLED`) |
 | `v2.0.0-sprint2` | `d8bdcb9` (PRs #30, #31, #32) | 2026-12-03 | Sprint 2 Complete (`F-07` `7f4962b`, `F-08` `b6bbeb0`, `F-09` `644555f`) |
 | `v2.1.0-d2-rc1` | `201d14c` (PR #33) | 2026-12-03 | Deliverable 2 RC (`F-06` + `F-10`; Cloud Run `food-ordering-00027-xpn`, Deploy Run `#29` `47041172550`) |
-| `v3.0.0-final-rc` (`feat/s3-f11-analytics`) | `567a949` -> `43c7066` -> `132110b` -> `bd0a852` -> *(Part B docs commit)* | 2026-12-03 | `F-11` Admin Sales Analytics Dashboard + Teammate Review Fixes (`bd0a852`) + Final README/Specs + Consolidated Part A & Part B Evidence Log |
+| `v3.0.0-final-rc` (`feat/s3-f11-analytics`) | `567a949` -> `43c7066` -> `132110b` -> `bd0a852` -> `468c6fa` -> *(Part C docs commit)* | 2026-12-03 | `F-11` Admin Sales Analytics Dashboard + Teammate Review Fixes (`bd0a852`) + Final README/Specs + Consolidated Part A, Part B & Part C Evidence Log |
 
 ## 2. รายการ Peer Code Reviews ที่พบและแก้ไขจริง (ใช้ใน Part B & Part D)
 1. **PR #33 (`F-06` Supplier Uniqueness Race Condition — Review by `@supxrpoxm`):**
@@ -231,7 +298,7 @@
 - **Backend (`F-11`):** `server/src/services/analyticsService.ts`, `server/src/routes/adminAnalyticsRoutes.ts`, `server/src/app.ts`
 - **Frontend (`F-11`):** `client/app/admin/analytics/page.tsx`, `client/app/api.ts`, `client/app/auth-header.tsx`
 - **Automated Tests:** `tests/f11-admin-analytics.test.ts`
-- **Setup & Docs:** `README.md`, `docker-compose.yml` (เพิ่ม `DEMO_USER_B_PASSWORD` + เปลี่ยนเป็น `prisma migrate deploy`), `server/.env.example`, `client/.env.example`, `docs/sprints/sprint-3/f-11-contract.md`, `docs/features.md`, `docs/srs.md`, `docs/system-sds.md`, `docs/traceability.md`, `docs/final-delivery-evidence-log.md` (รวมเนื้อหา **Part A + Part B** และ Work Log ครบแล้ว)
+- **Setup & Docs:** `README.md`, `docker-compose.yml` (เพิ่ม `DEMO_USER_B_PASSWORD` + เปลี่ยนเป็น `prisma migrate deploy`), `server/.env.example`, `client/.env.example`, `docs/sprints/sprint-3/f-11-contract.md`, `docs/features.md`, `docs/srs.md`, `docs/system-sds.md`, `docs/traceability.md`, `docs/final-delivery-evidence-log.md` (รวมเนื้อหา **Part A + Part B + Part C** และ Work Log ครบแล้ว)
 
 ## 4. ผลการรัน Build & Automated Test ล่าสุด (หลังแก้ Review Fixes แล้ว)
 - `npm run typecheck`: **PASS** (0 errors)
