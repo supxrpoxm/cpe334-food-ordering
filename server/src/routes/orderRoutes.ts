@@ -20,6 +20,10 @@ import {
   getPaymentsForOrder,
   payOrderWithMockGateway,
 } from '../services/paymentService';
+import {
+  createRefundRequestForCustomer,
+  getRefundRequestsForOrder,
+} from '../services/refundService';
 
 const router = Router();
 
@@ -198,6 +202,53 @@ router.get(
     res.status(200).json({
       success: true,
       data: payments,
+    });
+  }),
+);
+
+router.post(
+  '/:id/refunds',
+  authorize(Role.CUSTOMER),
+  asyncHandler(async (req, res) => {
+    const user = req.user;
+
+    if (!user) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'Authentication is required');
+    }
+
+    const orderId = paramString(req.params.id);
+    const refund = await createRefundRequestForCustomer({
+      orderId,
+      userId: user.userId,
+      body: req.body,
+    });
+
+    res.status(201).json({
+      success: true,
+      data: refund,
+    });
+  }),
+);
+
+router.get(
+  '/:id/refunds',
+  asyncHandler(async (req, res) => {
+    const user = req.user;
+
+    if (!user) {
+      throw new ApiError(401, 'UNAUTHORIZED', 'Authentication is required');
+    }
+
+    const orderId = paramString(req.params.id);
+    const refunds = await getRefundRequestsForOrder({
+      orderId,
+      actorUserId: user.userId,
+      actorRole: user.role,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: refunds,
     });
   }),
 );

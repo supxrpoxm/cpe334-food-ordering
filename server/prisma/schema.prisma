@@ -33,6 +33,17 @@ enum PaymentMethod {
   MOCK_PROMPTPAY
 }
 
+enum InventoryMovementType {
+  RESTOCK
+  ADJUSTMENT
+}
+
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+}
+
 model User {
   id            String               @id @default(uuid())
   email         String               @unique
@@ -43,8 +54,11 @@ model User {
   updatedAt     DateTime             @updatedAt @map("updated_at")
   orders        Order[]
   statusChanges OrderStatusHistory[]
-  cartItems     CartItem[]
-  payments      Payment[]
+  cartItems          CartItem[]
+  payments           Payment[]
+  inventoryMovements InventoryMovement[]
+  refundRequests     RefundRequest[]      @relation("CustomerRefundRequests")
+  reviewedRefunds    RefundRequest[]      @relation("AdminRefundReviews")
 
   @@map("users")
 }
@@ -67,9 +81,10 @@ model Product {
   imageUrl      String?     @map("image_url")
   categoryId    String?     @map("category_id")
   category      Category?   @relation(fields: [categoryId], references: [id])
-  orderItems    OrderItem[]
-  cartItems     CartItem[]
-  createdAt     DateTime    @default(now()) @map("created_at")
+  orderItems         OrderItem[]
+  cartItems          CartItem[]
+  inventoryMovements InventoryMovement[]
+  createdAt          DateTime            @default(now()) @map("created_at")
   updatedAt     DateTime    @updatedAt @map("updated_at")
 
   @@index([name])
@@ -84,10 +99,11 @@ model Order {
   user        User                 @relation(fields: [userId], references: [id])
   totalAmount Decimal              @db.Decimal(10, 2) @map("total_amount")
   status      OrderStatus          @default(PENDING)
-  items       OrderItem[]
-  history     OrderStatusHistory[]
-  payments    Payment[]
-  createdAt   DateTime             @default(now()) @map("created_at")
+  items          OrderItem[]
+  history        OrderStatusHistory[]
+  payments       Payment[]
+  refundRequests RefundRequest[]
+  createdAt      DateTime             @default(now()) @map("created_at")
   updatedAt   DateTime             @updatedAt @map("updated_at")
 
   @@map("orders")
@@ -150,4 +166,61 @@ model Payment {
   @@unique([orderId, idempotencyKey])
   @@index([orderId])
   @@map("payments")
+}
+
+model Supplier {
+  id             String              @id @default(uuid())
+  name           String
+  normalizedName String              @unique @map("normalized_name")
+  contactEmail   String?             @map("contact_email")
+  contactPhone   String?             @map("contact_phone")
+  isActive       Boolean             @default(true) @map("is_active")
+  movements      InventoryMovement[]
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
+
+  @@map("suppliers")
+}
+
+model InventoryMovement {
+  id            String                @id @default(uuid())
+  productId     String                @map("product_id")
+  product       Product               @relation(fields: [productId], references: [id])
+  supplierId    String?               @map("supplier_id")
+  supplier      Supplier?             @relation(fields: [supplierId], references: [id])
+  type          InventoryMovementType @default(RESTOCK)
+  quantityDelta Int                   @map("quantity_delta")
+  previousStock Int                   @map("previous_stock")
+  newStock      Int                   @map("new_stock")
+  reason        String?
+  performedById String                @map("performed_by_id")
+  performedBy   User                  @relation(fields: [performedById], references: [id])
+  createdAt     DateTime              @default(now()) @map("created_at")
+
+  @@index([productId])
+  @@index([supplierId])
+  @@map("inventory_movements")
+}
+
+model RefundRequest {
+  id             String       @id @default(uuid())
+  orderId        String       @map("order_id")
+  order          Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id")
+  user           User         @relation("CustomerRefundRequests", fields: [userId], references: [id])
+  amount         Decimal      @db.Decimal(10, 2)
+  reason         String
+  status         RefundStatus @default(REQUESTED)
+  resolutionNote String?      @map("resolution_note")
+  restockItems   Boolean      @default(false) @map("restock_items")
+  reviewedById   String?      @map("reviewed_by_id")
+  reviewedBy     User?        @relation("AdminRefundReviews", fields: [reviewedById], references: [id])
+  reviewedAt     DateTime?    @map("reviewed_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  @@index([orderId])
+  @@index([userId])
+  @@index([status])
+  @@map("refund_requests")
 }

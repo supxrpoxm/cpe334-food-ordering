@@ -79,7 +79,11 @@ export function AuthHeader() {
     <div className="flex flex-wrap items-center gap-5 text-base font-semibold">
       <Link className="hover:underline" href="/products">Menu</Link>
       {user?.role === 'ADMIN' ? (
-        <Link className="hover:underline" href="/admin/orders">Manage orders</Link>
+        <>
+          <Link className="hover:underline" href="/admin/orders">Manage orders</Link>
+          <Link className="hover:underline" href="/admin/inventory">Inventory</Link>
+          <Link className="hover:underline" href="/admin/refunds">Refunds</Link>
+        </>
       ) : (
         <>
           <Link className="hover:underline" href="/order">Place an order</Link>
