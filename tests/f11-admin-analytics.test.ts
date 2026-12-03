@@ -209,8 +209,11 @@ describe('F-11 Admin Sales Analytics Dashboard', () => {
     ]);
   });
 
-  it('STS-F11-02 filters metrics accurately by ISO date range and rejects malformed or inverted ranges with 400 VALIDATION_ERROR', async () => {
+  it('STS-F11-02 filters metrics accurately by strict ISO-8601 date range, attributes resolved refunds by reviewedAt across multiple approved refunds, and rejects non-ISO/invalid/inverted ranges with 400 VALIDATION_ERROR', async () => {
     const {
+      admin,
+      customer,
+      thaiTea,
       adminCookie,
       paidOrder,
       shippedOrder,
@@ -223,6 +226,29 @@ describe('F-11 Admin Sales Analytics Dashboard', () => {
     const novDate = new Date('2026-11-10T10:00:00.000Z');
     const decDate = new Date('2026-12-01T10:00:00.000Z');
 
+    // Add a second order placed in Nov whose refund was requested in Nov but APPROVED (reviewedAt) in Dec
+    const novApprovedOrder = await createOrder({
+      userId: customer.id,
+      status: OrderStatus.COMPLETED,
+      items: [{ productId: thaiTea.id, quantity: 1 }], // 45.00
+    });
+    await prisma.order.update({
+      where: { id: novApprovedOrder.id },
+      data: { createdAt: novDate },
+    });
+    await prisma.refundRequest.create({
+      data: {
+        orderId: novApprovedOrder.id,
+        userId: customer.id,
+        amount: new Prisma.Decimal('45.00'),
+        reason: 'Requested in Nov, approved in Dec',
+        status: RefundStatus.APPROVED,
+        createdAt: novDate,
+        reviewedById: admin.id,
+        reviewedAt: decDate,
+      },
+    });
+
     await prisma.order.updateMany({
       where: { id: { in: [paidOrder.id, pendingOrder.id] } },
       data: { createdAt: novDate },
@@ -233,20 +259,26 @@ describe('F-11 Admin Sales Analytics Dashboard', () => {
       },
       data: { createdAt: decDate },
     });
+    // First approved refund (89.00): created & reviewed in Dec
     await prisma.refundRequest.updateMany({
       where: { orderId: completedOrder.id },
-      data: { createdAt: decDate },
+      data: { createdAt: decDate, reviewedAt: decDate },
     });
+    // Rejected refund (223.00): created & reviewed in Nov
     await prisma.refundRequest.updateMany({
       where: { orderId: paidOrder.id },
-      data: { createdAt: novDate },
+      data: { createdAt: novDate, reviewedAt: novDate },
     });
+    // Requested refund (95.00): created in Dec, reviewedAt remains null
     await prisma.refundRequest.updateMany({
       where: { orderId: shippedOrder.id },
       data: { createdAt: decDate },
     });
 
-    // Query December range only (should include shipped 95 + completed 89 = 184, cancelled 1; approved refund 89 -> net 95.00)
+    // Query December range:
+    // - Orders created in Dec: shipped (95) + completed (89) + cancelled -> totalOrders=3, totalRevenue=184.00
+    // - Approved refunds reviewed in Dec: 89.00 + 45.00 = 134.00 (2 approved refunds!) -> netRevenue=50.00
+    // - Rejected refunds reviewed in Dec: 0; Requested refunds created in Dec: 1
     const decRes = await api()
       .get(
         `${ANALYTICS_SUMMARY_URL}?from=2026-12-01T00:00:00.000Z&to=2026-12-02T00:00:00.000Z`,
@@ -256,26 +288,41 @@ describe('F-11 Admin Sales Analytics Dashboard', () => {
     expect(decRes.status).toBe(200);
     expect(decRes.body.data.totalOrders).toBe(3);
     expect(decRes.body.data.totalRevenue).toBe('184.00');
-    expect(decRes.body.data.netRevenue).toBe('95.00');
+    expect(decRes.body.data.netRevenue).toBe('50.00');
     expect(decRes.body.data.refundSummary).toEqual({
       requested: 1,
-      approved: 1,
+      approved: 2,
       rejected: 0,
-      refundedAmount: '89.00',
+      refundedAmount: '134.00',
     });
 
-    // Malformed timestamps -> 400 VALIDATION_ERROR
-    const badFrom = await api()
-      .get(`${ANALYTICS_SUMMARY_URL}?from=not-a-date`)
+    // Valid ISO-8601 timestamp with explicit timezone offset (+07:00) is accepted
+    const tzOffsetRes = await api()
+      .get(
+        `${ANALYTICS_SUMMARY_URL}?from=2026-12-01T00:00:00%2B07:00&to=2026-12-02T00:00:00%2B07:00`,
+      )
       .set('Cookie', adminCookie);
-    expect(badFrom.status).toBe(400);
-    expect(errorCode(badFrom)).toBe('VALIDATION_ERROR');
+    expect(tzOffsetRes.status).toBe(200);
+    expect(tzOffsetRes.body.data.refundSummary.approved).toBe(2);
 
-    const badTo = await api()
-      .get(`${ANALYTICS_SUMMARY_URL}?to=2026-99-99`)
-      .set('Cookie', adminCookie);
-    expect(badTo.status).toBe(400);
-    expect(errorCode(badTo)).toBe('VALIDATION_ERROR');
+    // Non-ISO strings accepted by JS Date() must be strictly rejected with 400 VALIDATION_ERROR
+    for (const invalidValue of [
+      'not-a-date',
+      '2026/12/01',
+      'Dec 1 2026',
+      '2026-12-01T10:00:00',
+      '2026-02-30',
+      '2026-02-30T10:00:00.000Z',
+      '2026-99-99',
+    ]) {
+      const badRes = await api()
+        .get(
+          `${ANALYTICS_SUMMARY_URL}?from=${encodeURIComponent(invalidValue)}`,
+        )
+        .set('Cookie', adminCookie);
+      expect(badRes.status).toBe(400);
+      expect(errorCode(badRes)).toBe('VALIDATION_ERROR');
+    }
 
     // Inverted range (from > to) -> 400 VALIDATION_ERROR
     const inverted = await api()
