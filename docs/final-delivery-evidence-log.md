@@ -5,7 +5,7 @@
 > **Repository:** `https://github.com/supxrpoxm/cpe334-food-ordering`  
 > **Live Cloud Run URL:** `https://food-ordering-905668196750.asia-southeast1.run.app`  
 > **Branch / Release Candidate:** `feat/s3-f11-analytics` (`v3.0.0-final-rc` -> target immutable tag `v3.0.0-final` on `main` after PR merge & deploy)  
-> **Purpose of This File:** Consolidates **(1) complete Part A: Final Working Product (35 pts)** evidence structure and **(2) the full chronological log of all code, tests, migrations, and peer-review fixes** so no information is lost when compiling the final self-contained PDF.
+> **Purpose of This File:** Consolidates **(1) Part A: Final Working Product (35 pts)**, **(2) Part B: Engineering Process and Team Evidence (15 pts)**, and **(3) the full chronological log of all code, tests, migrations, and peer-review fixes** so no information is lost when compiling the final self-contained PDF.
 
 ---
 
@@ -102,6 +102,109 @@
 
 ---
 
+# PART B — Engineering Process and Team Evidence (15 คะแนน)
+
+## B.1 ห่วงโซ่กระบวนการพัฒนาตลอดทั้ง 3 Sprints (End-to-End Engineering Chain)
+
+ทีม `TH-048 FoodOrderingTeam` รักษากระบวนการวิศวกรรมซอฟต์แวร์ต่อเนื่องครบทั้ง 3 Sprints (รวม 96+ commits บน Repository ภายใต้ Branch Protection Ruleset ของ `main`):
+
+1. **Requirements & Pre-Implementation Contracts ก่อนเขียนโค้ด:**
+   - Sprint 1: `docs/srs.md`, `docs/features.md`, `docs/system-sds.md`, `docs/sprints/plan.md`, `docs/sprints/sprint-1/f-01..05-contract.md` (PRs #1–#6, `1182b83`–`3bee2df`)
+   - Lab 7 (`CR #25`): `docs/lab7-change-contract.md` (`e9ccf02`)
+   - Sprint 2 (`F-07`–`F-09`): Pre-implementation contracts & STS (`cf68c8d` ผูก Issue `#27`, `#28`, `#29`)
+   - Sprint 3 (`F-06`, `F-10`, `F-11`): Pre-implementation contracts & STS (`bfbfd17`, `docs/sprints/sprint-3/f-11-contract.md`)
+2. **Issues & Bounded Feature/Fix Branches:** ทุกงานแตก branch แยกขอบเขตชัดเจน เช่น `feat/sprint1-implementation`, `refactor/2-cloud-ready`, `build/3-docker`, `ci/4-pr-checks`, `chore/food-ordering-cloud-resources`, `feat/lab7-order-cancellation`, `feat/f07-sprint2`, `feat/f08-sprint2`, `feat/f09-sprint2`, `feat/s3-inventory-and-refunds`, `feat/s3-f11-analytics`
+3. **Meaningful Automated Tests (TDD Red → Green):** เขียน Integration Test บน PostgreSQL 16 จริงให้ล้มเหลว (**RED**) ก่อนเขียนโค้ด แล้วจึงเขียนโค้ดให้ผ่าน (**GREEN**) ทุกฟีเจอร์และทุกการแก้บั๊ก/CR จนถึง **141/141 PASS**
+4. **Substantive Bidirectional Peer Code Reviews:** สลับกันเขียนและรีวิวโค้ดทั้ง 2 คน (เช่น `@helloiamyok` รีวิวและอนุมัติ PR `#26`, `#30`, `#31`, `#32` ของ `@supxrpoxm`; `@supxrpoxm` รีวิว PR `#33` และ PR `feat/s3-f11-analytics` ของ `@helloiamyok` และพบ Defect จริงที่นำไปสู่ commit แก้ไข `713aca9` และ `bd0a852`)
+5. **Staging Integration, CI Gate & Protected `main` Releases:** ใช้ `staging` integration branch (`PR #9` `011fa42`, `PR #19` `bf2c67b`), บังคับ Required Check `test-and-docker` (`.github/workflows/ci-docker.yml`) ก่อน Merge เข้า `main`, ปล่อยอัตโนมัติขึ้น Cloud Run ผ่าน `.github/workflows/deploy.yml` (Keyless WIF) และติด Immutable Git Tags (`v1.0.0-sprint1`, `v2.0.0-sprint2`, `v2.1.0-d2-rc1`, เป้าหมาย `v3.0.0-final`)
+
+---
+
+## B.2 ตารางประวัติการพัฒนาและการปล่อยเวอร์ชัน (Release / History Table — Sprints 1–3)
+
+| Release / Milestone | Date | Git Tag / Commit SHA | PR / Branch | Author / Reviewer | Key Scope & Verification Status |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| **Baseline Specs (S1)** | 2026-11-07 – 11-10 | `1182b83` – `3bee2df` | PRs `#1`–`#6` (`docs/part-a..e`) | Both (`@supxrpoxm` & `@helloiamyok`) | SRS, System/Component SDS, 3-Sprint Plan, Feature Contracts `F-01`–`F-05` |
+| **Sprint 1 Release** | 2026-11-12 | Tag `v1.0.0-sprint1` (`011fa42`) | PR `#8` → `staging` → PR `#9` | `@supxrpoxm` / `@helloiamyok` | Core Vertical Slice `F-01`–`F-05` (Auth/RBAC, Catalog, Atomic Order/Stock, Admin Status) |
+| **Lab 5 Cloud & CI/CD** | 2026-11-13 – 11-19 | `b071970` → `bf2c67b` → `c140c16` | PRs `#10`, `#11`, `#14`, `#17`, `#18`, `#19` (`staging`), `#21` | `@helloiamyok` / `@supxrpoxm` | Unified Docker, `ci-docker.yml` (`test-and-docker`), `deploy.yml` (WIF), Cloud Run + Cloud SQL, migration `20261119000000_init` |
+| **Lab 6 Partner UAT & Fixes** | 2026-11-27 – 11-29 | `ab3e0cc` → `09c173b` → `40b8632` | Issues `#23`, `#24` (`food-ordering-00013-7xn`) | `@supxrpoxm` / Partner `TH-040 Pun&Ice` | Fixed order redirect (`#23`), `GET /api/auth/me` & seed password upsert (`#24`); 5/5 Lab 6 regressions PASS |
+| **Lab 7 Controlled CR #25** | 2026-11-29 – 11-30 | `f84d19a` (`v1.1-lab7-cr#25`) | Issue `#25` → PR `#26` (`feat/lab7-order-cancellation`) | `@supxrpoxm` / `@helloiamyok` | Customer self-cancel (`PENDING -> CANCELLED`) + Atomic stock restoration; `104/104` tests PASS; Cloud Run `food-ordering-00014-98t` |
+| **Sprint 2 Release** | 2026-12-02 – 12-03 | Tag `v2.0.0-sprint2` (`d8bdcb9`) | Issues `#27`–`#29` → PRs `#30` (`7f4962b`), `#31` (`b6bbeb0`), `#32` (`644555f`) | `@supxrpoxm` / `@helloiamyok` | `F-07` Persistent Cart, `F-08` Search/Multi-Category Filter, `F-09` Mock Payment Gateway (`EX-01`); `126/126` tests PASS |
+| **Deliverable 2 RC (S3 Part 1)** | 2026-12-03 | Tag `v2.1.0-d2-rc1` (`201d14c`) | PR `#33` (`feat/s3-inventory-and-refunds`) | `@helloiamyok` / `@supxrpoxm` | `F-06` Inventory/Suppliers (`EX-02` + case-insensitive DB fix `713aca9`) & `F-10` Refunds (`EX-03`); `138/138` tests PASS; Cloud Run `food-ordering-00027-xpn` (`Deploy demo` Run `#29`) |
+| **Final Delivery RC (S3 Complete)** | 2026-12-03 | `bd0a852` → *Target Tag `v3.0.0-final` on `main`* | PR (`feat/s3-f11-analytics`) | `@helloiamyok` / `@supxrpoxm` | `F-11` Admin Sales Analytics Dashboard + strict ISO-8601 & `reviewedAt` review fixes + Final README/Specs; **141/141 tests PASS** |
+
+---
+
+## B.3 ตัวอย่าง Issue / PR Chain 2 ชุดจากคนละ Sprint (Selected Issue/PR Chains Across Different Sprints)
+
+### Chain 1 (Sprint 2): `F-09` Mock Payment Gateway Integration (`EX-01`) — Issue `#29` → PR `#32` → `v2.0.0-sprint2`
+- **Sprint / Feature:** Sprint 2 · `F-09` (`FR-06`, `BR-05`, `NFR-01`, `NFR-02`)
+- **Branch:** `feat/f09-sprint2` (branched from `main` after PR `#31`)
+- **Author / Reviewer:** Author: **Panuwat Boonsak (`@supxrpoxm`)** · Reviewer & Merger: **Rattananan Siriponvat (`@helloiamyok`)**
+- **Chronological Chain (Real IDs & Dates):**
+  1. **Issue & Pre-Implementation Contract (2026-12-02):** Created GitHub Issue [#29](https://github.com/supxrpoxm/cpe334-food-ordering/issues/29) and committed contract/AC/STS in `cf68c8d` (`docs/deliverable-2/02_part_b_sprint2.md` §1.3).
+  2. **TDD RED (2026-12-03):** Commit `878648c` added `tests/f09-mock-payment.test.ts` (`STS-F09-01`–`08`); Vitest failed genuinely RED (`8 failed | 113 passed`), logged in `fe0d2b7`.
+  3. **Implementation & TDD GREEN (2026-12-03):** Commit `c0c1ac2` added additive migration `20261203000000_add_payments`, `mockPaymentGateway.ts`, `paymentService.ts`, `/api/orders/:id/pay`, `/api/orders/:id/payments`, and `/orders/[id]` payment UI; all `121/121` integration + `5/5` Lab 6 tests and builds passed GREEN.
+  4. **Substantive Peer Review (2026-12-03 00:21:40 ICT):** Review [#6155723588](https://github.com/supxrpoxm/cpe334-food-ordering/pull/32#pullrequestreview-6155723588) by `@helloiamyok` (`APPROVED`) explicitly verified server-authoritative amount enforcement (`400 CLIENT_AMOUNT_NOT_ALLOWED`), idempotency replay safety (`(orderId, idempotencyKey)`), single-winner concurrency guard for double-pay & pay-vs-cancel races, DB-trigger rollback atomicity, and RBAC/ownership isolation (`401`/`403`).
+  5. **Integration & Release (2026-12-03):** Required CI `test-and-docker` passed; merged into `main` at `644555f` (PR [#32](https://github.com/supxrpoxm/cpe334-food-ordering/pull/32)), finalized and tagged **`v2.0.0-sprint2`** (`d8bdcb9`).
+
+### Chain 2 (Sprint 3): `F-06` Inventory/Suppliers (`EX-02`) & `F-10` Refunds (`EX-03`) — PR `#33` → Review Defect Fix → `v2.1.0-d2-rc1`
+- **Sprint / Feature:** Sprint 3 · `F-06` (`FR-07`, `BR-06`) & `F-10` (`FR-08`, `BR-07`, `NFR-01`, `NFR-02`)
+- **Branch:** `feat/s3-inventory-and-refunds`
+- **Author / Reviewer:** Author: **Rattananan Siriponvat (`@helloiamyok`)** · Reviewer & Merger: **Panuwat Boonsak (`@supxrpoxm`)**
+- **Chronological Chain (Real IDs & Dates):**
+  1. **Pre-Implementation Contract (2026-12-03):** Commit `bfbfd17` defined `F-06`, `F-10`, and `F-11` contracts, AC, and STS before code implementation.
+  2. **TDD RED → GREEN (2026-12-03):**
+     - `F-06`: RED `f032830` (6/6 failed) → GREEN `095ca3c` (additive migration `20261203010000_add_suppliers_and_inventory_movements`, `inventoryService.ts`, `adminInventoryRoutes.ts`, `/admin/inventory` UI).
+     - `F-10`: RED `e604240` (6/6 failed) → GREEN `39fd15b` (additive migration `20261203020000_add_refund_requests`, `refundService.ts`, `adminRefundRoutes.ts`, `/admin/refunds` & `/orders/[id]` UI; `133/133` + `5/5` tests GREEN).
+  3. **Substantive Change-Requesting Peer Review (2026-12-03):** On PR [#33](https://github.com/supxrpoxm/cpe334-food-ordering/pull/33), `@supxrpoxm` **blocked merge** after identifying a real DB concurrency defect at `server/prisma/migrations/20261203010000_add_suppliers_and_inventory_movements/migration.sql:33`: the initial unique index on `suppliers.name` was case-sensitive (`Acme` vs `acme` allowed) and the service-level pre-check had a race condition under simultaneous requests.
+  4. **Defect Resolution & Re-Verification (2026-12-03):** Commit `713aca9` added `normalized_name` (`@unique`) + PostgreSQL functional unique index `CREATE UNIQUE INDEX "suppliers_name_lower_key" ON "suppliers"(LOWER(BTRIM("name")));`, mapped Prisma `P2002` to `409 DUPLICATE_SUPPLIER`, and added a concurrent `Promise.all` (`"Acme Kitchen Supply"` vs `"acme kitchen supply"`) test in `STS-F06-01` proving exactly 1 `201` and 1 `409`.
+  5. **Approval, Merge & Cloud Run Release (2026-12-03):** `@supxrpoxm` re-reviewed, approved, and merged PR `#33` into `main` at `201d14c` after green `test-and-docker` CI → `Deploy demo` Run `#29` (`47041172550`) ran `food-ordering-migrate-rsl52` (SUCCEEDED), deployed Cloud Run revision `food-ordering-00027-xpn` (`100%` traffic), passed `smoke_test.py`, and tagged **`v2.1.0-d2-rc1`**.
+
+> *(Supplementary Chain Note — Sprint 3 `F-11` Analytics PR `feat/s3-f11-analytics`: Follow-up substantive review by `@supxrpoxm` caught JS `new Date()` accepting non-ISO dates and `createdAt` vs `reviewedAt` refund date filtering → fixed in `bd0a852` with strict ISO-8601 regex/calendar parser, `reviewedAt` query split, and multi-approved refund tests. Additionally, Sprint 1/Lab 7 `Issue #25 → PR #26` (`f84d19a`) demonstrates a full CR workflow from Sprint 1 maintenance.)*
+
+---
+
+## B.4 หลักฐาน TDD (Red → Green) และการเปลี่ยนแปลง Contract (Contract Revisions)
+
+### TDD Red → Green Evidence Summary
+| Feature / CR | Sprint | TDD RED Commit | Observed RED Failure | TDD GREEN Commit | Post-Review Fix Commit | Verified Result |
+| :--- | :---: | :--- | :--- | :--- | :--- | :--- |
+| `CR #25` Self-Cancel & Restock | S1/Lab 7 | `6e70abe` | New `STS-F02-13`..`18`, `STS-F04-05`..`08` failed (`404` / stock not restored) | `6b1ea89` (`f84d19a`) | — | 104/104 PASS (`v1.1-lab7-cr#25`) |
+| `F-07` Persistent Cart | Sprint 2 | `cbac795` | 8/8 failed (`404` on `/api/cart*`) | `16d7e21` (`7f4962b`) | — | 112/112 PASS (`v2.0.0-sprint2`) |
+| `F-08` Search & Filter | Sprint 2 | `bc05c80` | 6/6 failed (`404` `/categories`, unsupported filters) | `62d32c0` (`b6bbeb0`) | — | 118/118 PASS (`v2.0.0-sprint2`) |
+| `F-09` Mock Payment (`EX-01`) | Sprint 2 | `878648c` | 8/8 failed (`404` on `/pay`, `/payments`) | `c0c1ac2` (`644555f`) | — | 126/126 PASS (`v2.0.0-sprint2`) |
+| `F-06` Inventory/Suppliers (`EX-02`) | Sprint 3 | `f032830` | 6/6 failed (`404` on `/admin/suppliers`, `/inventory`) | `095ca3c` | `713aca9` (case-insensitive DB race fix) | 132/132 PASS (`v2.1.0-d2-rc1`) |
+| `F-10` Refund/Return (`EX-03`) | Sprint 3 | `e604240` | 6/6 failed (`404` on `/orders/:id/refunds`, `/admin/refunds`) | `39fd15b` (`201d14c`) | — | 138/138 PASS (`v2.1.0-d2-rc1`) |
+| `F-11` Sales Analytics | Sprint 3 | `567a949` | 3/3 failed (`expected 404 to be 200/401`) | `43c7066` | `bd0a852` (strict ISO-8601 + `reviewedAt` fix) | **141/141 PASS** (`v3.0.0-final-rc`) |
+
+### Recorded & Justified Contract Changes
+| Revision | Version / Commit | Date | Change & Engineering Justification |
+| :--- | :--- | :---: | :--- |
+| `REV-01` | `v1.0.0-sprint1` (`011fa42`) | 2026-11-12 | Accepted Sprint 1 baseline (`F-01`–`F-05`); recorded `Decision-04` (`CUSTOMER` + `ADMIN` only). |
+| `REV-02` | Lab 5 (`c140c16`) | 2026-11-19 | Added `/api/health`, `/api/ready`, formal Prisma SQL migration baseline (`20261119000000_init`), Docker/Cloud Run WIF pipeline. |
+| `REV-03` | Lab 6 (`09c173b` / `40b8632`) | 2026-11-28 | Added `GET /api/auth/me`, `/orders/[id]` route, seed password/role refresh upsert, and second UAT customer (`customer-b@example.com`) to resolve partner defects `#23`/`#24`. |
+| `REV-04` | `v1.1-lab7-cr#25` (`f84d19a`) | 2026-11-30 | Jointly approved CR #25 (`docs/lab7-change-contract.md`): added customer `PENDING` self-cancel + atomic stock restoration on cancellation; zero schema migration. |
+| `REV-05` | `v2.0.0-sprint2` (`d8bdcb9`) | 2026-12-03 | Added Sprint 2 contracts (`FR-04`–`06`, `BR-04`–`05`, `NFR-03`) replacing `EX-01` with `F-09` Mock Payment; added additive migrations `cart_items` & `payments`. |
+| `REV-06` | `v2.1.0-d2-rc1` (`201d14c`) | 2026-12-03 | Added Sprint 3 contracts (`FR-07`–`08`, `BR-06`–`07`) replacing `EX-02`/`EX-03`; strengthened `BR-06` via PR #33 review to enforce DB-level case-insensitive supplier uniqueness (`713aca9`). |
+| `REV-07` | `v3.0.0-final-rc` (`bd0a852`) | 2026-12-03 | Finalized `F-11` contract (`docs/sprints/sprint-3/f-11-contract.md`): tightened date parser to strict ISO-8601 (`YYYY-MM-DD` or explicit timezone) and aligned resolved refund attribution to `reviewedAt` per peer review. |
+
+---
+
+## B.5 ตารางแบ่งงานสมาชิกทั้ง 2 คน และคำประกาศการใช้ AI (Single-Source — ใส่ครั้งเดียวใน PDF แล้วอ้างอิงเลขหน้า)
+
+### Team Contribution Table (Verified from Git History: 96 Commits Total on `feat/s3-f11-analytics`)
+| Student | ID & GitHub | Git Commits | Primary Technical & Engineering Contributions Across Sprints 1–3 |
+| :--- | :--- | :---: | :--- |
+| **Panuwat Boonsak** (ภานุวัฒน์ บุญศักดิ์) | `67070501034` · `@supxrpoxm` | **44 commits** (46%) | • **Sprint 1:** Core transactional stock/pricing engine (`orderService.ts`), order/admin APIs & UI (`F-01`–`F-04`), Sprint 1 release merge (`PR #9`, `v1.0.0-sprint1`).<br>• **Lab 6 & Lab 7:** Resolved UAT defects `#23`/`#24` (`ab3e0cc`), added Lab 6 regression suite (`40b8632`), authored `CR #25` contract/TDD/implementation (`PR #26`).<br>• **Sprint 2:** Authored contracts, TDD RED/GREEN suites, additive migrations, APIs, and UI for **`F-07`** (PR `#30`), **`F-08`** (PR `#31`), and **`F-09`** (PR `#32`); tagged `v2.0.0-sprint2`.<br>• **Sprint 3 Reviews & Cloud Ops:** Performed substantive code reviews on **PR `#33`** (catching case-insensitive supplier DB race) and **PR `feat/s3-f11-analytics`** (catching strict ISO-8601 & `reviewedAt` refund attribution); coordinated GCP Cloud Run verification & UAT. |
+| **Rattananan Siriponvat** (รัตนนันทน์ สิริพลวัฒน์) | `67070501038` · `@helloiamyok` | **52 commits** (54%) | • **Sprint 1 & Lab 5:** Auth/RBAC (`F-05`) & baseline SRS/SDS/RTM specs (PRs `#1`–`#6`), cloud-ready refactoring, unified multi-stage Docker, GitHub Actions CI/CD (`ci-docker.yml`, `deploy.yml`, WIF), Cloud Run/Cloud SQL setup (`PRs #10`–`#21`).<br>• **Lab 7 & Sprint 2 Reviews:** Substantive PR reviews & merges for Lab 7 `PR #26` and all 3 Sprint 2 PRs (`#30`, `#31`, `#32` — Reviews `#6155129969`, `#6155439681`, `#6155723588`).<br>• **Sprint 3 Implementation:** Authored contracts, TDD RED/GREEN suites, additive migrations, APIs, and UI for **`F-06`** Inventory/Suppliers, **`F-10`** Refund/Return (`PR #33`, fix `713aca9`), and **`F-11`** Admin Sales Analytics Dashboard (`feat/s3-f11-analytics`, fix `bd0a852`).<br>• **Final Handoff:** Updated `README.md`, `docker-compose.yml`, `.env.example`, baseline specs, and consolidated Final Delivery evidence pack. |
+
+### AI-Use Declaration (Single-Source Declaration — Cross-Reference by Page Number Elsewhere in PDF)
+- **Tools & Scope of Assistance:** AI coding and documentation assistants were used as productivity tools to help scaffold boilerplate Express/Next.js components, draft initial contract/report tables, suggest edge-case Vitest scenarios (such as concurrency and invalid ISO-8601 calendar tests), and format HTML/PDF deliverables.
+- **Human Verification & Responsibility:** Both students (`67070501034` and `67070501038`) independently designed the architecture and domain rules, performed substantive peer code reviews that caught real defects in AI-assisted and human code (PR `#33` supplier uniqueness race and `F-11` ISO-8601/`reviewedAt` bugs), executed all automated suites (`141/141` against real PostgreSQL 16) and live Cloud Run checks themselves, and take full responsibility for every line of code, test, deployment, and statement in this delivery.
+
+---
+
 # CONSOLIDATED WORK LOG — บันทึกงานที่ทำทั้งหมดไว้รวมทำ Final PDF
 
 ## 1. ประวัติ Release Tags & Milestones ที่ยืนยันแล้วใน Git
@@ -113,7 +216,7 @@
 | Lab 7 CR #25 | `f84d19a` (PR #26) | 2026-11-30 | Customer Self-Cancellation + Atomic Stock Restoration (`PENDING`..`READY -> CANCELLED`) |
 | `v2.0.0-sprint2` | `d8bdcb9` (PRs #30, #31, #32) | 2026-12-03 | Sprint 2 Complete (`F-07` `7f4962b`, `F-08` `b6bbeb0`, `F-09` `644555f`) |
 | `v2.1.0-d2-rc1` | `201d14c` (PR #33) | 2026-12-03 | Deliverable 2 RC (`F-06` + `F-10`; Cloud Run `food-ordering-00027-xpn`, Deploy Run `#29` `47041172550`) |
-| `v3.0.0-final-rc` (`feat/s3-f11-analytics`) | `567a949` -> `43c7066` -> `132110b` -> *(review fix commit)* | 2026-12-03 | `F-11` Admin Sales Analytics Dashboard + Teammate Review Fixes + Updated `README.md`, `docker-compose.yml`, `.env.example`, and Final Baseline Specs |
+| `v3.0.0-final-rc` (`feat/s3-f11-analytics`) | `567a949` -> `43c7066` -> `132110b` -> `bd0a852` -> *(Part B docs commit)* | 2026-12-03 | `F-11` Admin Sales Analytics Dashboard + Teammate Review Fixes (`bd0a852`) + Final README/Specs + Consolidated Part A & Part B Evidence Log |
 
 ## 2. รายการ Peer Code Reviews ที่พบและแก้ไขจริง (ใช้ใน Part B & Part D)
 1. **PR #33 (`F-06` Supplier Uniqueness Race Condition — Review by `@supxrpoxm`):**
@@ -128,7 +231,7 @@
 - **Backend (`F-11`):** `server/src/services/analyticsService.ts`, `server/src/routes/adminAnalyticsRoutes.ts`, `server/src/app.ts`
 - **Frontend (`F-11`):** `client/app/admin/analytics/page.tsx`, `client/app/api.ts`, `client/app/auth-header.tsx`
 - **Automated Tests:** `tests/f11-admin-analytics.test.ts`
-- **Setup & Docs:** `README.md`, `docker-compose.yml` (เพิ่ม `DEMO_USER_B_PASSWORD` + เปลี่ยนเป็น `prisma migrate deploy`), `server/.env.example`, `client/.env.example`, `docs/sprints/sprint-3/f-11-contract.md`, `docs/features.md`, `docs/srs.md`, `docs/system-sds.md`, `docs/traceability.md`, `docs/final-delivery-evidence-log.md`
+- **Setup & Docs:** `README.md`, `docker-compose.yml` (เพิ่ม `DEMO_USER_B_PASSWORD` + เปลี่ยนเป็น `prisma migrate deploy`), `server/.env.example`, `client/.env.example`, `docs/sprints/sprint-3/f-11-contract.md`, `docs/features.md`, `docs/srs.md`, `docs/system-sds.md`, `docs/traceability.md`, `docs/final-delivery-evidence-log.md` (รวมเนื้อหา **Part A + Part B** และ Work Log ครบแล้ว)
 
 ## 4. ผลการรัน Build & Automated Test ล่าสุด (หลังแก้ Review Fixes แล้ว)
 - `npm run typecheck`: **PASS** (0 errors)
