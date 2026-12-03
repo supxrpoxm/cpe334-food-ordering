@@ -15,6 +15,8 @@ export type RefundStatus = 'REQUESTED' | 'APPROVED' | 'REJECTED';
 export type RefundRequestRecord = { id: string; orderId: string; userId: string; amount: string; reason: string; status: RefundStatus; resolutionNote: string | null; restockItems: boolean; reviewedById: string | null; reviewedAt: string | null; createdAt: string };
 export type AdminRefundRequestRecord = RefundRequestRecord & { orderStatus: string; customerEmail: string; customerName: string; reviewedByName: string | null };
 export type ResolveRefundResponse = { id: string; orderId: string; status: RefundStatus; amount: string; resolutionNote: string | null; restockItems: boolean; stockRestored: boolean; reviewedById: string; reviewedAt: string };
+export type TopProductMetric = { productId: string; name: string; unitsSold: number; revenue: string };
+export type SalesAnalyticsSummary = { range: { from: string | null; to: string | null }; totalRevenue: string; netRevenue: string; totalOrders: number; ordersByStatus: Record<string, number>; refundSummary: { requested: number; approved: number; rejected: number; refundedAmount: string }; topProducts: TopProductMetric[] };
 export class ApiRequestError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
