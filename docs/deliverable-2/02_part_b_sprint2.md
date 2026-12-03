@@ -622,7 +622,9 @@ Executed Vitest Output on `main` (`644555f` / `v2.0.0-sprint2`):
 | **4. Substantive Peer Review** | [Review #6155129969](https://github.com/supxrpoxm/cpe334-food-ordering/pull/30#pullrequestreview-6155129969) (`APPROVED`) | Rattananan (`@helloiamyok`) | 2026-12-02 23:43:29 ICT | Verified additive `cart_items` migration with `(user_id, product_id)` unique key, Prisma transactional checkout with live prices & atomic stock decrement, stock/order/cart rollback coverage, RBAC/ownership/forged-price checks, `STS-F07-01`–`08`, `/cart` & cart badge UI, and concurrent user row-locking with `maxWait`/`timeout` |
 | **5. CI Check & Merge** | [PR #30 Merged](https://github.com/supxrpoxm/cpe334-food-ordering/pull/30) | Merged by Rattananan (`@helloiamyok`) | 2026-12-02 23:43:37 ICT · `7f4962b04fa4ff13f7ade9c4f32afbf4dea211fa` (`7f4962b`) | Required `test-and-docker` CI check passed; merged into `main` |
 
-- **Screenshot (`EVID-B-PR-01`):** `![TODO: PR #30 Review Chain Screenshot](images/[TODO-evid-b-pr-01.png])`
+- **Screenshot (`EVID-B-PR-01`):**
+
+![PR #30 Review Chain Screenshot](images/partB_pr30_review.png)
 
 ### 5.2 Chain 2 — `F-09` Mock Payment Gateway Integration (`Issue #29` → `PR #32`)
 
@@ -634,7 +636,9 @@ Executed Vitest Output on `main` (`644555f` / `v2.0.0-sprint2`):
 | **4. Substantive Peer Review** | [Review #6155723588](https://github.com/supxrpoxm/cpe334-food-ordering/pull/32#pullrequestreview-6155723588) (`APPROVED`) | Rattananan (`@helloiamyok`) | 2026-12-03 00:21:40 ICT | Verified server-authoritative amount enforcement preventing client tampering, idempotency & concurrency guards, payment history audit persistence, atomic DB transaction rollback on error, `STS-F09-01`–`08` (`121` integration tests), and server/client production builds |
 | **5. CI Check & Merge** | [PR #32 Merged](https://github.com/supxrpoxm/cpe334-food-ordering/pull/32) | Merged by Rattananan (`@helloiamyok`) | 2026-12-03 00:21:48 ICT · `644555fbb659bca703499e4e6673b335b9efaca6` (`644555f`) | Required `test-and-docker` CI check passed; merged into `main` |
 
-- **Screenshot (`EVID-B-PR-02`):** `![TODO: PR #32 Review Chain Screenshot](images/[TODO-evid-b-pr-02.png])`
+- **Screenshot (`EVID-B-PR-02`):**
+
+![PR #32 Review Chain Screenshot](images/partB_pr32_review.png)
 
 ### 5.3 Chain 3 (Bonus Completeness) — `F-08` Advanced Catalog Search & Multi-Category Filter (`Issue #28` → `PR #31`)
 

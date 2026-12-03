@@ -5,22 +5,22 @@
 ## 1. Integrated Release Candidate Build, Regression & CI Logs
 
 ### 1.1 Release Candidate Identification
-- **Integrated Release Tag / Commit SHA:** `[TODO: e.g., v2.1.0-deliverable2 @ <full 40-char commit SHA>]`
-- **GitHub Actions CI Workflow (`ci-docker.yml`, job `test-and-docker`):** `[TODO: Run ID & URL]`
-- **GitHub Actions Deploy Workflow (`deploy.yml`, `Deploy demo`):** `[TODO: Run ID & URL]`
-- **Workflow Trigger & Branch:** Push / PR merge to `main` (protected by ruleset requiring PR + `test-and-docker` pass).
+- **Integrated Release Tag / Deployed Code Commit SHA:** Tag `v2.1.0-d2-rc1` on `main` (deployed integrated code merge PR #33 `201d14c973eeb98f946e91f2f33b4d71a9ac36c0` / `201d14c`; preserves immutable tags `v1.0.0-sprint1` @ `011fa42` and `v2.0.0-sprint2` @ `d8bdcb9`).
+- **GitHub Actions CI Workflow (`ci-docker.yml`, job `test-and-docker`):** [Run #21 (`47039945829`)](https://github.com/supxrpoxm/cpe334-food-ordering/actions/runs/47039945829) on PR #33 (`713aca9`) — **SUCCESS**; re-executed inside `Deploy demo` [Run #29 (`47041172550`)](https://github.com/supxrpoxm/cpe334-food-ordering/actions/runs/47041172550) on `main` (`201d14c`) — **SUCCESS (`2m 51s`)**.
+- **GitHub Actions Deploy Workflow (`deploy.yml`, `Deploy demo`):** [Run #29 (`47041172550`)](https://github.com/supxrpoxm/cpe334-food-ordering/actions/runs/47041172550) — **SUCCESS (`5m 49s`, `2026-12-03 12:14:55 – 12:20:44 ICT`)**.
+- **Workflow Trigger & Branch:** Merge of PR #33 into `main` (protected by ruleset requiring PR + `test-and-docker` pass).
 
 ### 1.2 Full Automated Build & Regression Suite Summary
 
 | Suite / Check | Command Executed | Scope | Passed / Failed / Skipped | Status |
 | :--- | :--- | :--- | :---: | :---: |
-| **Deploy Script Offline Checks** | `bash -n deploy/*.sh && bash deploy/tests/test_deploy_stub.sh && bash deploy/tests/test_release_stub.sh && python3 -m unittest discover -s deploy/tests -p 'test_smoke.py'` | `deploy.sh`, `release.sh`, `teardown.sh`, `smoke_test.py` | `[PENDING CI RUN ON PR/MAIN]` | `[PENDING CI]` |
-| **TypeScript Static Typecheck** | `npm run typecheck` | Root, `server/`, `server/prisma/seed.ts`, `tests/` | `0 errors` | **PASS** |
-| **Backend Production Build** | `npm --prefix server run build` | Express API + Prisma services (`F-01`–`F-10`) | `0 errors` | **PASS** |
+| **Deploy Script Offline Checks** | `bash -n deploy/*.sh && bash deploy/tests/test_deploy_stub.sh && bash deploy/tests/test_release_stub.sh && python3 -m unittest discover -s deploy/tests -p 'test_smoke.py'` | `deploy.sh`, `release.sh`, `teardown.sh`, `smoke_test.py` (CI Run #29 `test-and-docker`) | **All passed / 0 failed / 0 skipped** | **PASS** |
+| **TypeScript Static Typecheck** | `npm run typecheck` | Root, `server/`, `server/prisma/seed.ts`, `tests/` | **0 errors** | **PASS** |
+| **Backend Production Build** | `npm --prefix server run build` | Express API + Prisma services (`F-01`–`F-10`) | **0 errors** | **PASS** |
 | **Core + Sprint 2 + Sprint 3 Integration Tests (Real PostgreSQL 16)** | `npx vitest run` | `tests/f01`–`f10` (10 suites: Sprint 1 + Lab 7 CR #25 + Sprint 2 `F-07`–`F-09` + Sprint 3 `F-06`, `F-10`) | **133 passed / 0 failed / 0 skipped** | **PASS** |
 | **Lab 6 Focused Defect Regressions** | `npx vitest run --config server/vitest.lab6.config.ts` | `REG-23-01..02`, `REG-24-SEED-01`, `REG-24-ME-01..02` | **5 passed / 0 failed / 0 skipped** | **PASS** |
-| **Frontend Production Build** | `npm --prefix client run build` | Next.js `15.5.6` standalone build (11/11 routes incl. `/cart`, `/admin/inventory`, `/admin/refunds`) | Compiled & 11/11 static pages generated (Linux CI verified) | `[PENDING CI]` |
-| **Unified Production Docker Build** | `docker build -t food-ordering:latest .` | Multi-stage Next.js + Express + Prisma image | `[PENDING CI RUN]` | `[PENDING CI]` |
+| **Frontend Production Build** | `npm --prefix client run build` | Next.js `15.5.6` standalone build (11/11 routes incl. `/cart`, `/admin/inventory`, `/admin/refunds`) | **Passed in Linux CI Run #29 (`test-and-docker`)** | **PASS** |
+| **Unified Production Docker Build** | `docker build -t food-ordering:latest .` | Multi-stage Next.js + Express + Prisma image | **Passed & pushed in CI Run #29 (`47041172550`)** | **PASS** |
 
 #### Raw CI / Regression Console Output (`EVID-E-CI-01`)
 ```text
@@ -31,7 +31,7 @@ RUN  v3.2.7 C:/Users/User/food/cpe334-food-ordering
  ✓ tests/f03-stock-pricing-engine.test.ts (15 tests) 4832ms
  ✓ tests/f04-admin-order-status.test.ts (19 tests) 6910ms
  ✓ tests/f05-auth-rbac.test.ts (19 tests) 9245ms
- ✓ tests/f06-inventory-supplier.test.ts (6 tests) 3104ms
+ ✓ tests/f06-inventory-supplier.test.ts (6 tests) 2709ms   [incl. concurrent "Acme" vs "acme" race @ 713aca9]
  ✓ tests/f07-cart-management.test.ts (8 tests) 5605ms
  ✓ tests/f08-advanced-search-filter.test.ts (6 tests) 1375ms
  ✓ tests/f09-mock-payment.test.ts (8 tests) 6577ms
@@ -39,13 +39,19 @@ RUN  v3.2.7 C:/Users/User/food/cpe334-food-ordering
 
 Test Files  10 passed (10)
      Tests  133 passed (133)
-  Duration  73.40s
 
 Lab 6 focused regressions (`npx vitest run --config server/vitest.lab6.config.ts`):
  ✓ server/tests/lab6-regressions.test.tsx (5 tests) 105ms
 Combined Automated Tests: 11/11 files, 138/138 passed (0 failed, 0 skipped)
+
+GitHub Actions Deploy demo Run #29 (ID 47041172550, main @ 201d14c):
+  Job: test / test-and-docker -> completed (success, 2m 51s)
+  Job: deploy                 -> completed (success, 2m 52s)
 ```
-- **CI Screenshot:** `[PENDING CI SCREENSHOT AFTER PR MERGE -> images/partE_ci_deploy_run.png]`
+
+![GitHub Actions Deploy demo Run #29 Success](images/partE_ci_deploy_run29.png)
+
+*Figure E.1 (`EVID-E-CI-01`) — GitHub Actions `Deploy demo` Run #29 (`47041172550`) triggered by PR #33 merge (`201d14c` on `main`), completing in `5m 49s` with both `test / test-and-docker` (`2m 51s`) and `deploy` (`2m 52s`) green.*
 
 ### 1.3 Cross-Feature Integration Checks
 
@@ -75,28 +81,42 @@ Combined Automated Tests: 11/11 files, 138/138 passed (0 failed, 0 skipped)
 | **Migration / Seed Job** | `food-ordering-migrate` |
 | **Live Application URL** | <https://food-ordering-905668196750.asia-southeast1.run.app> |
 | **Authentication Method** | Keyless Workload Identity Federation (`github-actions` pool → `food-ordering-deployer@cpe334-th-048-p4.iam.gserviceaccount.com`) |
-| **Matching Release Tag & Commit SHA** | `[TODO: Tag & exact 40-char commit SHA matching Part E §1.1]` |
-| **Matching CI / Deploy Workflow Run** | `[TODO: Deploy demo run #<ID> & URL]` |
-| **Active Cloud Run Revision & Traffic** | `[TODO: food-ordering-000XX-xxx (100% traffic)]`<br>*(Historical refs: Lab 6 `food-ordering-00013-7xn`, Lab 7 `food-ordering-00014-98t`)* |
-| **Deployed Container Image Digest** | `[TODO: sha256:<digest> from Artifact Registry asia-southeast1-docker.pkg.dev/cpe334-th-048-p4/food-ordering/food-ordering]` |
-| **Migration & Seed Job Execution** | `[TODO: food-ordering-migrate execution ID & status — e.g., Prisma migrations applied + seed succeeded]` |
+| **Matching Release Tag & Commit SHA** | Tag `v2.1.0-d2-rc1` (deployed code commit `201d14c973eeb98f946e91f2f33b4d71a9ac36c0` on `main`, matching Part E §1.1) |
+| **Matching CI / Deploy Workflow Run** | [Deploy demo Run #29 (`47041172550`)](https://github.com/supxrpoxm/cpe334-food-ordering/actions/runs/47041172550) (`success`, `5m 49s`) |
+| **Active Cloud Run Revision & Traffic** | **`food-ordering-00027-xpn` (100% traffic)**<br>*(Historical refs: Lab 6 `food-ordering-00013-7xn`, Lab 7 `food-ordering-00014-98t`, Sprint 2 `food-ordering-00026-kxk`)* |
+| **Deployed Container Image Digest** | `asia-southeast1-docker.pkg.dev/cpe334-th-048-p4/food-ordering/food-ordering@sha256:b5ca133c690b121683bef2819d5766494a83afea427733f22a4903c47258c5b0` |
+| **Migration & Seed Job Execution** | `food-ordering-migrate-rsl52` (`SUCCEEDED`, `2026-12-03 12:20:13 ICT`) — applied all 5 additive migrations (`20261119000000_init` through `20261203020000_add_refund_requests`) |
 
 ### 2.2 Post-Deployment Smoke & Live Verification (`EVID-E-GCP-01` / `EVID-E-SMOKE-01`)
 
-| Check | Endpoint / Flow | Expected Result | Observed Live Result | Status |
+| Check | Endpoint / Flow | Expected Result | Observed Live Result (`food-ordering-00027-xpn`) | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| Health Check | `GET /api/health` | `200 OK` (`{"status":"ok"}`) | `[TODO]` | `[TODO]` |
-| Readiness / Cloud SQL Check | `GET /api/ready` | `200 OK` (`{"status":"ready","db":"connected"}`) | `[TODO]` | `[TODO]` |
-| Frontend HTML | `GET /` & `/products` | `200 OK`, catalog renders | `[TODO]` | `[TODO]` |
-| Product Catalog API | `GET /api/v1/products` | `200 OK`, seeded menu items JSON | `[TODO]` | `[TODO]` |
-| Automated Smoke Script | `python3 deploy/smoke_test.py "$SERVICE_URL"` | Exit code `0` (all assertions pass) | `[TODO]` | `[TODO]` |
-| Live Sprint 2 & 3 Walkthrough | Deployed UI + API persistence & `403` security check | Persists in Cloud SQL; unauthorized calls blocked | `[TODO]` | `[TODO]` |
+| Health Check | `GET /api/health` | `200 OK` (`{"status":"ok"}`) | `HTTP 200` `{"status":"ok"}` | **PASS** |
+| Readiness / Cloud SQL Check | `GET /api/ready` | `200 OK` (`{"status":"ready","db":"connected"}`) | `HTTP 200` `{"status":"ready","db":"connected"}` | **PASS** |
+| Frontend HTML | `GET /` & `/products` | `200 OK`, catalog renders cleanly without interim `"Release 2"` banner | `HTTP 200`, Next.js SSR HTML + live 7-item catalog, Search, Category chips (`Drinks (2)`, `Noodles (2)`, `Rice Bowls (3)`), `Cart (1)` | **PASS** |
+| Product Catalog & Categories API | `GET /api/v1/products` & `/api/v1/products/categories` | `200 OK`, seeded menu items & active category counts JSON | `HTTP 200` returning all 7 seeded dishes + 3 category counts from Cloud SQL | **PASS** |
+| Automated CI Smoke Script | `python3 deploy/smoke_test.py "$SERVICE_URL"` | Exit code `0` (all assertions pass) | `Deploy demo` Run #29 Step 9 (`Smoke test public URL`) → **completed (success)** | **PASS** |
+| Live Sprint 3 RBAC & Workflows | `F-06` `/admin/inventory`, `F-10` `/orders/[id]` → `/admin/refunds`, unauth `/api/v1/admin/*` | Persists in Cloud SQL; unauthorized admin calls blocked with `401` | Unauth `/api/v1/admin/suppliers`, `/inventory/low-stock`, `/refunds` all returned `HTTP 401 UNAUTHORIZED`; live `F-06` restock (`Basil Pork Rice 3→8`) & `F-10` refund (`7486F1B3`, `฿158.00`) persisted in Cloud SQL (Part C §2.4) | **PASS** |
 
-- **Smoke Test Log (`EVID-E-SMOKE-01`):**
+- **Post-Deployment Smoke Verification Log (`EVID-E-SMOKE-01` — executed `2026-12-03 12:23 ICT` against `food-ordering-00027-xpn`):**
   ```text
-  [TODO: Paste exact output of deploy/smoke_test.py from the Deploy demo workflow run]
+  === LIVE POST-DEPLOYMENT SMOKE VERIFICATION ===
+  GET /api/health                          -> HTTP 200 | {"status":"ok"}
+  GET /api/ready                           -> HTTP 200 | {"status":"ready","db":"connected"}
+  GET /                                    -> HTTP 200 | <!DOCTYPE html>...
+  GET /products                            -> HTTP 200 | <!DOCTYPE html>...
+  GET /api/v1/products                     -> HTTP 200 | {"success":true,"data":[{"id":"4ddaa64a-...","name":"Grilled Chicken Rice Bowl","price":"89.00",...}]}
+  GET /api/v1/products/categories          -> HTTP 200 | {"success":true,"data":[{"name":"Drinks","productCount":2},{"name":"Noodles","productCount":2},{"name":"Rice Bowls","productCount":3}]}
+  GET /api/v1/admin/suppliers (unauth)     -> HTTP 401 | {"success":false,"error":{"code":"UNAUTHORIZED","message":"Authentication is required"}}
+  GET /api/v1/admin/inventory/low-stock    -> HTTP 401 | {"success":false,"error":{"code":"UNAUTHORIZED","message":"Authentication is required"}}
+  GET /api/v1/admin/refunds (unauth)       -> HTTP 401 | {"success":false,"error":{"code":"UNAUTHORIZED","message":"Authentication is required"}}
   ```
-- **Cloud Run Revision Screenshot (`EVID-E-GCP-01`):** `![TODO: GCP Cloud Run Revision & 100% Traffic](images/[TODO-evid-e-gcp-01.png])`
+
+![GCP Cloud Run Revision food-ordering-00027-xpn Serving 100% Traffic](images/partE_gcp_cloudrun_rev27.jpg)
+
+![Live Cloud Run Deployed Menu Catalog with Sprint 2/3 Enhancements](images/partE_gcp_live_products.png)
+
+*Figures E.2a & E.2b (`EVID-E-GCP-01`) — Top: Google Cloud Run Console (`cpe334-th-048-p4`, `asia-southeast1`) confirming active revision `food-ordering-00027-xpn` serving `100% (to latest)` traffic. Bottom: Live deployed Good Table `/products` catalog showing authenticated `Demo Customer · CUSTOMER`, `Cart (1)`, multi-category chips (`Drinks (2)`, `Noodles (2)`, `Rice Bowls (3)`), Search & Sort controls, and removal of interim `"Release 2"` banner.*
 
 ---
 

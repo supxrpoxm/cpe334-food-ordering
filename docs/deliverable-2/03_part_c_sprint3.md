@@ -12,7 +12,7 @@
 | Version | Date | Scope / Affected Features | Summary of Contract Changes | Author / Reviewer | Status |
 | :--- | :---: | :--- | :--- | :--- | :---: |
 | `v3.0.0-draft` | 2026-12-03 | `F-06` (`EX-02`), `F-10` (`EX-03`), `F-11` | Complete pre-implementation Sprint 3 contracts authored against accepted Sprint 2 baseline `v2.0.0-sprint2` (`d8bdcb9` / `00ec0df`): SDS, workflows, UI/API/Prisma schema deltas, validation/RBAC rules, numbered ACs, STS matrices, and Sprint 3 DoD committed **before** test or feature code (`bfbfd17`). | Rattananan Siriponvat (`67070501038`) / Panuwat Boonsak (`67070501034`) | Superseded by `v3.0.0-d2-progress` |
-| `v3.0.0-d2-progress` | 2026-12-03 | `F-06` (`095ca3c`), `F-10` (`39fd15b`), `F-11` (Planned) | Implemented and verified both `F-06` (Advanced Inventory & Supplier Management) and `F-10` (Post-Payment Refund & Return Workflow) via strict TDD RED → GREEN (`f032830` → `095ca3c`; `e604240` → `39fd15b`) with additive migrations and Admin/Customer UI; `138/138` combined tests GREEN (`133` integration + `5` Lab 6); `F-11` remains cleanly planned for post-exam completion before 13 Dec. | Rattananan Siriponvat (`67070501038`) / Panuwat Boonsak (`67070501034`) | Implemented & Verified (`feat/s3-inventory-and-refunds`) |
+| `v3.0.0-d2-progress` | 2026-12-03 | `F-06` (`095ca3c`, `713aca9`), `F-10` (`39fd15b`), `F-11` (Planned) | Implemented and verified both `F-06` (Advanced Inventory & Supplier Management) and `F-10` (Post-Payment Refund & Return Workflow) via strict TDD RED → GREEN (`f032830` → `095ca3c` → review fix `713aca9`; `e604240` → `39fd15b`) with additive migrations and Admin/Customer UI; peer-reviewed & approved by `@supxrpoxm` on PR #33, merged onto `main` (`201d14c`), deployed to GCP Cloud Run `food-ordering-00027-xpn` (`Deploy demo` Run #29 `47041172550`); `138/138` tests GREEN; `F-11` remains cleanly planned for post-exam completion before 13 Dec. | Rattananan Siriponvat (`67070501038`) / Panuwat Boonsak (`67070501034`) | Accepted Progress on `main` (`201d14c` / `v2.1.0-d2-rc1`) |
 
 ---
 
@@ -219,8 +219,8 @@ A Sprint 3 feature (`F-06`, `F-10`, `F-11`) is marked **Done / Accepted** only w
 
 | Feature | Lifecycle Status | Pre-Impl Contract Commit | TDD RED Commit | TDD GREEN Commit | Additive SQL Migration | Executed Tests |
 | :--- | :---: | :--- | :--- | :--- | :--- | :---: |
-| **`F-06`** Advanced Inventory & Supplier Mgmt (`EX-02`) | **Implemented & Tested** *(Pending PR review & Cloud Run deploy)* | `bfbfd17` (`bfbfd1772aada34732adfa39b9016ae7c0aceca1`) | `f032830` (`f032830c4d1ef785a5e6c581d5ef8c474b35a79e`) — `6/6` RED (`404`) | `095ca3c` (`095ca3cbec837c8f859b55f85fd4f1f85f1bec23`) — `6/6` GREEN | `20261203010000_add_suppliers_and_inventory_movements` | `tests/f06-inventory-supplier.test.ts` (**6/6 PASS**) |
-| **`F-10`** Post-Payment Refund & Return Workflow (`EX-03`) | **Implemented & Tested** *(Pending PR review & Cloud Run deploy)* | `bfbfd17` (`bfbfd1772aada34732adfa39b9016ae7c0aceca1`) | `e604240` (`e604240bd17a859f1398c5fe41435a0f77beb4e2`) — `6/6` RED (`404`) | `39fd15b` (`39fd15b875e87671dc81c96b502171127f75735e`) — `6/6` GREEN | `20261203020000_add_refund_requests` | `tests/f10-refund-return.test.ts` (**6/6 PASS**) |
+| **`F-06`** Advanced Inventory & Supplier Mgmt (`EX-02`) | **Implemented, Tested & Deployed** (`main` `201d14c`, Cloud Run `food-ordering-00027-xpn`) | `bfbfd17` (`bfbfd1772aada34732adfa39b9016ae7c0aceca1`) | `f032830` (`f032830c4d1ef785a5e6c581d5ef8c474b35a79e`) — `6/6` RED (`404`) | `095ca3c` + review fix `713aca9` → merged PR #33 `201d14c` | `20261203010000_add_suppliers_and_inventory_movements` | `tests/f06-inventory-supplier.test.ts` (**6/6 PASS**) |
+| **`F-10`** Post-Payment Refund & Return Workflow (`EX-03`) | **Implemented, Tested & Deployed** (`main` `201d14c`, Cloud Run `food-ordering-00027-xpn`) | `bfbfd17` (`bfbfd1772aada34732adfa39b9016ae7c0aceca1`) | `e604240` (`e604240bd17a859f1398c5fe41435a0f77beb4e2`) — `6/6` RED (`404`) | `39fd15b` → merged PR #33 `201d14c` | `20261203020000_add_refund_requests` | `tests/f10-refund-return.test.ts` (**6/6 PASS**) |
 | **`F-11`** Admin Sales Analytics Dashboard | **Planned** *(Not yet implemented/executed)* | `bfbfd17` | N/A *(Planned)* | N/A *(Planned)* | N/A (read-only aggregate queries) | `tests/f11-admin-analytics.test.ts` *(Planned)* |
 
 - **Branch & Code Files Changed:** Branch `feat/s3-inventory-and-refunds`
@@ -284,12 +284,44 @@ Lab 6 focused regressions (`npx vitest run --config server/vitest.lab6.config.ts
 Combined Automated Tests: 11/11 files, 138/138 passed (0 failed, 0 skipped)
 ```
 
-### 2.3 Live Cloud Run Sprint 3 Program Demonstrations (`EVID-C-02`)
+### 2.3 Sprint 3 Peer Review Chain ([PR #33](https://github.com/supxrpoxm/cpe334-food-ordering/pull/33)) (`EVID-C-PR-33`)
 
-> *Pending PR merge & live GCP Cloud Run deployment — will be populated with captioned live screenshots (`UI + DevTools Network Fetch/XHR JSON`) immediately after PR review and Cloud Run rollout.*
+| Stage | Artifact / Link | Author / Reviewer | Date & Commit SHA | Substantive Summary |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Pre-Impl Contract** | `feat/s3-inventory-and-refunds` | Rattananan (`@helloiamyok`) | 2026-12-03 · `bfbfd17` | Committed complete contracts, AC, and STS for `F-06`, `F-10`, and `F-11` prior to test/feature code. |
+| **2. TDD RED → GREEN** | `feat/s3-inventory-and-refunds` | Rattananan (`@helloiamyok`) | 2026-12-03 · `f032830`→`095ca3c` (`F-06`); `e604240`→`39fd15b` (`F-10`) | Both Sprint 3 features failed RED (`6/6` each) then passed GREEN (`133/133` + `5/5` Lab 6 = `138/138`). |
+| **3. Substantive Peer Review (Change Requested)** | [Review #6163348903](https://github.com/supxrpoxm/cpe334-food-ordering/pull/33#pullrequestreview-6163348903) (`COMMENTED`) | Panuwat (`@supxrpoxm`) | 2026-12-03 10:44:09 ICT | Flagged case-sensitive unique index on `suppliers.name` (`Acme` vs `acme`) and concurrent race condition in service pre-check; requested DB-enforced case-insensitive unique constraint + concurrent duplicate test before merge. |
+| **4. Review Fix & Re-Test** | `fix(f06)` commit `713aca9` | Rattananan (`@helloiamyok`) | 2026-12-03 12:04 ICT · `713aca9` | Added `normalized_name` unique index (`suppliers_normalized_name_key`) + `LOWER(BTRIM(name))` expression unique index, removed racy pre-check, added concurrent `Promise.all` `"Acme Kitchen Supply"` vs `"acme kitchen supply"` test in `STS-F06-01`; `CI & Docker Build` Run #21 (`47039945829`) passed. |
+| **5. Final Approval & Merge** | [Review #6164069937](https://github.com/supxrpoxm/cpe334-food-ordering/pull/33#pullrequestreview-6164069937) (`APPROVED`) → Merged | Panuwat (`@supxrpoxm`) | 2026-12-03 12:14:51 ICT · `201d14c973eeb98f946e91f2f33b4d71a9ac36c0` | Verified green CI, DB-level case-insensitive uniqueness, both Admin Inventory & Refund pages, `138/138` tests, and honest `F-11` Planned status; merged PR #33 into `main` triggering `Deploy demo` Run #29 (`47041172550`) -> Cloud Run `food-ordering-00027-xpn`. |
 
-- **Demo C.1 (`F-06` Supplier Creation, Atomic Restock & Low-Stock Alert on `/admin/inventory`):** `[PENDING LIVE DEPLOY CAPTURE -> images/partC_s3_f06_inventory.png]`
-- **Demo C.2 (`F-10` Customer Refund Submission on `/orders/[id]` & Admin Approval with Atomic Restock on `/admin/refunds`):** `[PENDING LIVE DEPLOY CAPTURE -> images/partC_s3_f10_refunds.png]`
+![PR #33 Substantive Review, Fix & Merge Chain](images/partC_pr33_review.png)
+
+*Figure C.1 (`EVID-C-PR-33`) — PR #33 substantive review lifecycle showing `@supxrpoxm` identifying the case-insensitive supplier uniqueness race, `@helloiamyok` resolving it in commit `713aca9` with green CI, and `@supxrpoxm` approving and merging into `main` (`201d14c`).*
+
+### 2.4 Live Cloud Run Sprint 3 Program Demonstrations (`EVID-C-02` & `EVID-C-03`)
+
+#### Demo C.1 — `F-06` Atomic Stock Replenishment & Live Low-Stock Alert Update (`EVID-C-02`)
+- **Feature & AC IDs:** `F-06` (`AC-F06-02`, `AC-F06-04`, `BR-06`, `NFR-02`)
+- **User Role & Live URL:** `ADMIN` (`admin@example.com`) on `https://food-ordering-905668196750.asia-southeast1.run.app/admin/inventory` (Cloud Run revision `food-ordering-00027-xpn`, commit `201d14c`)
+- **Starting Conditions:** Low-stock alert panel (`threshold <= 5`) displays 3 items from Cloud SQL: *Crispy Tofu Rice Bowl* (`0`), *Vegetable Noodle Soup* (`0`), and *Basil Pork Rice* (`3 remaining`).
+- **Action & Expected vs. Actual Result:** Admin selects *Basil Pork Rice (Current stock: 3)*, enters quantity `5`, and clicks **Record restock** (`POST /api/v1/admin/inventory/restock`). **Actual (PASS):** Green confirmation banner renders `Restocked Basil Pork Rice: +5 (3 → 8 in stock).`, *Basil Pork Rice* immediately clears from the Low-stock alerts panel (`<= 5`), and the live product dropdown updates to `Basil Pork Rice (Current stock: 8)` persisted in Cloud SQL. Unauthenticated calls to `/api/v1/admin/suppliers` and `/api/v1/admin/inventory/low-stock` on `food-ordering-00027-xpn` return `HTTP 401 {"success":false,"error":{"code":"UNAUTHORIZED"}}`.
+
+![F-06 Before Atomic Restock on Live Cloud Run](images/partC_s3_f06_before_restock.jpg)
+
+![F-06 After Atomic Restock on Live Cloud Run](images/partC_s3_f06_after_restock.jpg)
+
+*Figures C.2a & C.2b (`EVID-C-02`) — Live Cloud Run `F-06` verification on `/admin/inventory` (`food-ordering-00027-xpn`): Top: Before restock showing `Basil Pork Rice (3 remaining)` inside Low-stock alerts (`≤ 5`). Bottom: Immediately after atomic restock (`+5`), green notice confirms `Restocked Basil Pork Rice: +5 (3 → 8 in stock)`, item clears from low-stock alerts, and live stock updates to `8`.*
+
+#### Demo C.2 — `F-10` Customer Post-Payment Refund Submission & Admin Review Queue (`EVID-C-03`)
+- **Feature & AC IDs:** `F-10` (`AC-F10-01`, `AC-F10-03`, `BR-07`, `NFR-01`) + Cross-Feature `F-09` (`MOCK_PROMPTPAY` settlement)
+- **User Roles & Live URLs:** `CUSTOMER` (`customer@example.com`) on `/orders/7486f1b3-18bc-40dc-9293-7b721c213399` → `ADMIN` (`admin@example.com`) on `/admin/refunds` (Cloud Run revision `food-ordering-00027-xpn`)
+- **Action & Expected vs. Actual Result:** Customer completes mock payment (`MOCK-PAY-5E2F15F2294C`, `MOCK_PROMPTPAY`, `฿158.00`, `SUCCEEDED`), transitioning order `7486F1B3` to `PAID`, then submits a refund request via **Request Refund / Return** (`POST /api/orders/7486f1b3-.../refunds`). Admin opens `/admin/refunds` (`GET /api/v1/admin/refunds`). **Actual (PASS):** Order `7486F1B3 · PAID · Demo Customer (customer@example.com)` (`฿158.00`, `Requested 12/3/2026, 12:33:51 PM`, badge `REQUESTED`) persists in Cloud SQL and renders in Admin's review queue with resolution note field, *"Atomically restore order items to inventory stock upon approval"* toggle, and **Approve refund** / **Reject refund** controls.
+
+![F-10 Customer Paid Order & Refund Request Form on Live Cloud Run](images/partC_s3_f10_customer_refund.png)
+
+![F-10 Admin Refund & Return Management Queue on Live Cloud Run](images/partC_s3_f10_admin_refunds.png)
+
+*Figures C.3a & C.3b (`EVID-C-03`) — Live Cloud Run `F-10` verification (`food-ordering-00027-xpn`): Top: Customer view on `/orders/7486f1b3-18bc-40dc-9293-7b721c213399` after approved `MOCK-PAY-5E2F15F2294C` (`฿158.00`, `PAID`) displaying server-enforced refund submission form. Bottom: Admin view on `/admin/refunds` displaying persisted refund request `7486F1B3` (`REQUESTED`, `฿158.00`) with atomic restock option and Approve/Reject actions.*
 
 ---
 
@@ -307,8 +339,8 @@ Combined Automated Tests: 11/11 files, 138/138 passed (0 failed, 0 skipped)
 
 | Feature / Defect ID | Current Status (achieved AC & tested commit) | Remaining Action | Owner & Target Date (before Dec 13) |
 | :--- | :--- | :--- | :--- |
-| `F-06` (`EX-02` Advanced Inventory & Supplier Mgmt) | **Implemented & Tested** (`AC-F06-01`–`06` passing `6/6` on `095ca3c` / `39fd15b`; pending PR review & Cloud Run deploy) | Merge PR, verify live on Cloud Run, and optionally add supplier deactivation/manual negative stock adjustment polish during final UAT. | Rattananan Siriponvat (`67070501038`) — Target: `2026-12-08` |
-| `F-10` (`EX-03` Refund & Return Workflow) | **Implemented & Tested** (`AC-F10-01`–`06` passing `6/6` on `39fd15b`; pending PR review & Cloud Run deploy) | Merge PR, verify live Customer → Admin refund journey on Cloud Run, and run final partner/team UAT re-test. | Rattananan Siriponvat (`67070501038`) — Target: `2026-12-09` |
+| `F-06` (`EX-02` Advanced Inventory & Supplier Mgmt) | **Implemented, Tested & Deployed** (`AC-F06-01`–`06` passing `6/6` on `095ca3c` / `713aca9` / `201d14c`, Cloud Run `food-ordering-00027-xpn`) | Complete optional supplier edit/deactivation & negative stock shrinkage adjustment polish; run final UAT check. | Rattananan Siriponvat (`67070501038`) — Target: `2026-12-08` |
+| `F-10` (`EX-03` Refund & Return Workflow) | **Implemented, Tested & Deployed** (`AC-F10-01`–`06` passing `6/6` on `39fd15b` / `201d14c`, Cloud Run `food-ordering-00027-xpn`) | Run final partner/team UAT re-test of full Customer → Admin refund approval & restock audit flow. | Rattananan Siriponvat (`67070501038`) — Target: `2026-12-09` |
 | `F-11` (Admin Sales Analytics Dashboard) | **Planned** — Contract (`AC-F11-01`–`03`, `STS-F11-01`–`03`) finalized in Deliverable 2; not yet implemented or tested | Implement `GET /api/v1/admin/analytics/summary`, `/admin/analytics` UI, and `tests/f11-admin-analytics.test.ts` (TDD RED → GREEN) + PR review. | Panuwat Boonsak (`67070501034`) — Target: `2026-12-10` |
 | `OBS-L6-01` (`/order` signed-in helper text) | **Resolved in Sprint 2** (`F-07` commit `16d7e21` / PR #30 `7f4962b`, `v2.0.0-sprint2`) | Closed — re-verify no regression on final candidate. | Verified by Both (`67070501034`, `67070501038`) |
 | `OBS-L6-02` (`/products` interim `"Release 2"` banner) | **Resolved in Sprint 2** (`F-08` commit `62d32c0` / PR #31 `b6bbeb0`, `v2.0.0-sprint2`) | Closed — re-verify no regression on final candidate. | Verified by Both (`67070501034`, `67070501038`) |
