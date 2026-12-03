@@ -69,7 +69,7 @@ function parseOptionalText(
 
 export async function listSuppliers(): Promise<SerializedSupplier[]> {
   const suppliers = await prisma.supplier.findMany({
-    orderBy: { name: 'asc' },
+    orderBy: { normalizedName: 'asc' },
     include: {
       _count: {
         select: { movements: true },
@@ -108,29 +108,13 @@ export async function createSupplier(
   }
 
   const contactPhone = parseOptionalText(body.contactPhone, 'contactPhone', 40);
-
-  const existing = await prisma.supplier.findFirst({
-    where: {
-      name: {
-        equals: name,
-        mode: 'insensitive',
-      },
-    },
-    select: { id: true },
-  });
-
-  if (existing) {
-    throw new ApiError(
-      409,
-      'DUPLICATE_SUPPLIER',
-      `A supplier named "${name}" already exists`,
-    );
-  }
+  const normalizedName = name.toLowerCase();
 
   try {
     const created = await prisma.supplier.create({
       data: {
         name,
+        normalizedName,
         contactEmail,
         contactPhone,
         isActive: true,

@@ -5,6 +5,7 @@ CREATE TYPE "InventoryMovementType" AS ENUM ('RESTOCK', 'ADJUSTMENT');
 CREATE TABLE "suppliers" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
+    "normalized_name" TEXT NOT NULL,
     "contact_email" TEXT,
     "contact_phone" TEXT,
     "is_active" BOOLEAN NOT NULL DEFAULT true,
@@ -30,8 +31,11 @@ CREATE TABLE "inventory_movements" (
     CONSTRAINT "inventory_movements_pkey" PRIMARY KEY ("id")
 );
 
--- CreateIndex
-CREATE UNIQUE INDEX "suppliers_name_key" ON "suppliers"("name");
+-- CreateIndex (database-enforced case-insensitive uniqueness)
+CREATE UNIQUE INDEX "suppliers_normalized_name_key" ON "suppliers"("normalized_name");
+
+-- CreateIndex (expression unique index guarding direct SQL inserts)
+CREATE UNIQUE INDEX "suppliers_name_lower_key" ON "suppliers"(LOWER(BTRIM("name")));
 
 -- CreateIndex
 CREATE INDEX "inventory_movements_product_id_idx" ON "inventory_movements"("product_id");

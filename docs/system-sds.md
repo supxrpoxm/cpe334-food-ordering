@@ -28,7 +28,7 @@
 6. **`order_status_history` (`OrderStatusHistory`):** `id`, `orderId`, `previousStatus`, `newStatus`, `changedById`, `createdAt`
 7. **`cart_items` (`CartItem` — Sprint 2 `F-07`):** `id`, `userId`, `productId`, `quantity`, timestamps (`@@unique([userId, productId])`, `@@index([userId])`)
 8. **`payments` (`Payment` — Sprint 2 `F-09`):** `id`, `orderId`, `userId`, `method` (`MOCK_CARD` | `MOCK_PROMPTPAY`), `status` (`SUCCEEDED` | `FAILED`), `amount` (`Decimal(10,2)`), `providerRef` (`@unique`), `idempotencyKey`, `failureReason`, `createdAt` (`@@unique([orderId, idempotencyKey])`, `@@index([orderId])`)
-9. **`suppliers` (`Supplier` — Sprint 3 `F-06`):** `id`, `name` (`@unique`), `contactEmail`, `contactPhone`, `isActive`, timestamps
+9. **`suppliers` (`Supplier` — Sprint 3 `F-06`):** `id`, `name`, `normalizedName` (`@unique`, case-insensitive DB unique index + `LOWER(BTRIM(name))` index), `contactEmail`, `contactPhone`, `isActive`, timestamps
 10. **`inventory_movements` (`InventoryMovement` — Sprint 3 `F-06` & `F-10`):** `id`, `productId`, `supplierId` (nullable), `type` (`RESTOCK` | `ADJUSTMENT`), `quantityDelta`, `previousStock`, `newStock`, `reason`, `performedById`, `createdAt` (`@@index([productId])`, `@@index([supplierId])`)
 11. **`refund_requests` (`RefundRequest` — Sprint 3 `F-10`):** `id`, `orderId`, `userId`, `amount` (`Decimal(10,2)`), `reason`, `status` (`REQUESTED` | `APPROVED` | `REJECTED`), `resolutionNote`, `restockItems`, `reviewedById`, `reviewedAt`, timestamps (`@@index([orderId])`, `@@index([userId])`, `@@index([status])`)
 

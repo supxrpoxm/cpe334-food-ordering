@@ -169,14 +169,15 @@ model Payment {
 }
 
 model Supplier {
-  id           String              @id @default(uuid())
-  name         String              @unique
-  contactEmail String?             @map("contact_email")
-  contactPhone String?             @map("contact_phone")
-  isActive     Boolean             @default(true) @map("is_active")
-  movements    InventoryMovement[]
-  createdAt    DateTime            @default(now()) @map("created_at")
-  updatedAt    DateTime            @updatedAt @map("updated_at")
+  id             String              @id @default(uuid())
+  name           String
+  normalizedName String              @unique @map("normalized_name")
+  contactEmail   String?             @map("contact_email")
+  contactPhone   String?             @map("contact_phone")
+  isActive       Boolean             @default(true) @map("is_active")
+  movements      InventoryMovement[]
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @updatedAt @map("updated_at")
 
   @@map("suppliers")
 }

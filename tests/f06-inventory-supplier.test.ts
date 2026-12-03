@@ -177,13 +177,30 @@ describe('F-06 Advanced Inventory & Supplier Management (EX-02)', () => {
     });
     expect(typeof created.body.data.id).toBe('string');
 
-    // Case-insensitive duplicate name rejected
+    // Case-insensitive duplicate name rejected by DB unique constraint
     const dup = await api()
       .post(SUPPLIERS_URL)
       .set('Cookie', adminCookie)
       .send({ name: 'bangkok fresh produce' });
     expect(dup.status).toBe(409);
     expect(errorCode(dup)).toBe('DUPLICATE_SUPPLIER');
+
+    // Concurrent case-insensitive race ("Acme" vs "acme"): single winner 201, loser 409
+    const [raceA, raceB] = await Promise.all([
+      api()
+        .post(SUPPLIERS_URL)
+        .set('Cookie', adminCookie)
+        .send({ name: 'Acme Kitchen Supply' }),
+      api()
+        .post(SUPPLIERS_URL)
+        .set('Cookie', adminCookie)
+        .send({ name: 'acme kitchen supply' }),
+    ]);
+    expect([raceA.status, raceB.status].sort((a, b) => a - b)).toEqual([
+      201, 409,
+    ]);
+    const raceLoser = raceA.status === 409 ? raceA : raceB;
+    expect(errorCode(raceLoser)).toBe('DUPLICATE_SUPPLIER');
 
     // Invalid blank name & malformed email rejected
     const blankName = await api()
@@ -200,15 +217,17 @@ describe('F-06 Advanced Inventory & Supplier Management (EX-02)', () => {
     expect(badEmail.status).toBe(400);
     expect(errorCode(badEmail)).toBe('VALIDATION_ERROR');
 
-    // List suppliers
+    // List suppliers (Bangkok Fresh Produce + 1 Acme winner)
     const list = await api().get(SUPPLIERS_URL).set('Cookie', adminCookie);
     expect(list.status).toBe(200);
     expect(list.body.success).toBe(true);
-    expect(list.body.data).toHaveLength(1);
-    expect(list.body.data[0].name).toBe('Bangkok Fresh Produce');
+    expect(list.body.data).toHaveLength(2);
+    expect(
+      (list.body.data as { name: string }[]).map((s) => s.name.toLowerCase()),
+    ).toEqual(['acme kitchen supply', 'bangkok fresh produce']);
 
     const dbRows = await getDbSuppliers();
-    expect(dbRows).toHaveLength(1);
+    expect(dbRows).toHaveLength(2);
   });
 
   it('STS-F06-02 atomically restocks an out-of-stock product, records audit ledger, and enables customer ordering', async () => {

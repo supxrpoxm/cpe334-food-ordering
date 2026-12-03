@@ -299,6 +299,7 @@ Combined Automated Tests: 11/11 files, 138/138 passed (0 failed, 0 skipped)
 | :--- | :---: | :--- | :--- | :--- |
 | `S3-REV-01` | 2026-11-30 | `EX-03` / `docs/traceability.md` | Clarified boundary between Lab 7 CR #25 (pre-payment order cancellation & stock restoration) and Sprint 3 `EX-03` (post-payment refund/return workflow). | Prevented scope ambiguity during Lab 7 maintenance (`e9ccf02` / PR #26). |
 | `S3-REV-02` | 2026-12-03 | `F-06`, `F-10`, `F-11` / `docs/deliverable-2/03_part_c_sprint3.md` | Formalized Sprint 3 Feature IDs (`F-06` = `EX-02`, `F-10` = `EX-03`, `F-11` = Analytics & Hardening) and prioritized implementing **both** core domain workflows (`F-06` & `F-10`) for Deliverable 2 while keeping `F-11` bounded for post-exam completion before 13 Dec. | Maximizes domain completeness before the 1–11 Dec final exam period so only bounded analytics, UAT re-tests, and final video remain for 12–13 Dec. |
+| `S3-REV-03` | 2026-12-03 | `F-06` (`suppliers` schema, migration & `inventoryService.ts`) | Replaced service-level pre-check + case-sensitive unique index with DB-enforced case-insensitive uniqueness (`normalized_name` unique index + `LOWER(BTRIM(name))` expression unique index) and added concurrent case-insensitive race test (`"Acme"` vs `"acme"`) in `STS-F06-01`. | Addressed substantive PR review comment by Panuwat Boonsak (`@supxrpoxm`) eliminating concurrent case-insensitive duplicate-supplier race condition before merge. |
 
 ---
 
