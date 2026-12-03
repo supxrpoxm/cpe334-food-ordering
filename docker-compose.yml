@@ -30,9 +30,10 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-AdminInitial123!}
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-DemoInitial123!}
+      DEMO_USER_B_PASSWORD: ${DEMO_USER_B_PASSWORD:-DemoBInitial123!}
       DATABASE_URL: postgresql://${POSTGRES_USER:-food_ordering}:${POSTGRES_PASSWORD:-food_ordering}@db:5432/${POSTGRES_DB:-food_ordering}?schema=public
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
-    command: ["sh", "-c", "npx prisma db push --schema prisma/schema.prisma && npm run prisma:seed"]
+    command: ["sh", "-c", "npx prisma migrate deploy --schema prisma/schema.prisma && npm run prisma:seed"]
 
   server:
     build:

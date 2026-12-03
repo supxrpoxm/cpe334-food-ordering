@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import { ApiError } from './lib/errors';
 import { prisma } from './lib/prisma';
+import adminAnalyticsRoutes from './routes/adminAnalyticsRoutes';
 import adminOrderRoutes from './routes/adminOrderRoutes';
 import {
   adminInventoryRouter,
@@ -48,6 +49,7 @@ app.use('/api/v1/admin/orders', adminOrderRoutes);
 app.use('/api/v1/admin/suppliers', adminSupplierRouter);
 app.use('/api/v1/admin/inventory', adminInventoryRouter);
 app.use('/api/v1/admin/refunds', adminRefundRoutes);
+app.use('/api/v1/admin/analytics', adminAnalyticsRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

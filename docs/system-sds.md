@@ -1,17 +1,17 @@
 # System-Level Software Design Specification (System-Level SDS)
 
-> **Version:** `v2.1.0-deliverable2` (Synchronized with implemented Sprint 1 + Labs 5–7 + Sprint 2 `v2.0.0-sprint2` + Sprint 3 `F-06` & `F-10` codebase).
+> **Version:** `v3.0.0-final-rc` (Synchronized with complete 3-sprint codebase: Sprint 1 + Labs 5–7 + Sprint 2 `F-07`–`F-09` + Sprint 3 `F-06`, `F-10`, `F-11`).
 
 ## 1. System Architecture & Deployment Topology
 
 ### 1.1 Architecture & Stack Choice
 - **Presentation Layer (Frontend):** Next.js `15.5.6` (React `19.1.1`, Tailwind CSS `4`, `output: "standalone"`) ให้บริการ UI ผ่านพอร์ต `3000` และ Proxy คำขอ `/api/*` ไปยัง Backend
   - Customer/Public Pages: `/products`, `/cart`, `/order`, `/orders/[id]`, `/login`
-  - Admin Pages: `/admin/orders`, `/admin/inventory`, `/admin/refunds` *(plus planned `/admin/analytics`)*
+  - Admin Pages: `/admin/orders`, `/admin/inventory`, `/admin/refunds`, `/admin/analytics`
 - **Application & API Layer (Backend):** Node.js `24` + Express `4.21.2` (`server/src/app.ts`) แยกโครงสร้างชัดเจนระหว่าง:
   - Middleware: `server/src/middleware/auth.ts` (`authenticate`, `authorize`)
-  - Routes: `authRoutes.ts`, `productRoutes.ts`, `cartRoutes.ts`, `orderRoutes.ts`, `adminOrderRoutes.ts`, `adminInventoryRoutes.ts`, `adminRefundRoutes.ts`
-  - Transactional Services: `orderService.ts`, `cartService.ts`, `paymentService.ts`, `mockPaymentGateway.ts`, `inventoryService.ts`, `refundService.ts`
+  - Routes: `authRoutes.ts`, `productRoutes.ts`, `cartRoutes.ts`, `orderRoutes.ts`, `adminOrderRoutes.ts`, `adminInventoryRoutes.ts`, `adminRefundRoutes.ts`, `adminAnalyticsRoutes.ts`
+  - Transactional & Aggregation Services: `orderService.ts`, `cartService.ts`, `paymentService.ts`, `mockPaymentGateway.ts`, `inventoryService.ts`, `refundService.ts`, `analyticsService.ts`
 - **Persistence Layer (Database):** PostgreSQL `16` จัดการ Schema & Additive Migrations ผ่าน Prisma ORM `6.19.3` (`server/prisma/schema.prisma`)
 - **Container & Cloud Topology:** Multi-stage `Dockerfile` + `server/container-entrypoint.cjs` บน Google Cloud Run (`cpe334-th-048-p4`, `asia-southeast1`, service `food-ordering`, migration job `food-ordering-migrate`) พร้อม Cloud SQL PostgreSQL และ Keyless WIF CI/CD (`.github/workflows/ci-docker.yml`, `deploy.yml`)
 
@@ -19,7 +19,7 @@
 
 ## 2. Data Model & Additive Prisma Migrations (`server/prisma/schema.prisma`)
 
-### 2.1 Implemented Tables (10 Tables)
+### 2.1 Implemented Tables (11 Tables)
 1. **`users` (`User`):** `id`, `email` (`@unique`), `passwordHash`, `name`, `role` (`CUSTOMER` | `ADMIN`), timestamps
 2. **`categories` (`Category`):** `id`, `name` (`@unique`)
 3. **`products` (`Product`):** `id`, `name`, `description`, `price` (`Decimal(10,2)`), `stockQuantity`, `isActive`, `imageUrl`, `categoryId`, timestamps (`@@index([name])`, `@@index([categoryId])`, `@@index([isActive])`)
@@ -60,4 +60,4 @@
 | Admin Order Management (`/api/v1/admin/orders`, `.../:id/status`) | `GET` / `PATCH` | `401` | `403 FORBIDDEN_ROLE` | Permitted |
 | Admin Suppliers & Inventory (`/api/v1/admin/suppliers`, `/api/v1/admin/inventory/*`) | `GET` / `POST` | `401` | `403 FORBIDDEN_ROLE` | Permitted |
 | Admin Refund Resolution (`/api/v1/admin/refunds`, `.../:id`) | `GET` / `PATCH` | `401` | `403 FORBIDDEN_ROLE` | Permitted |
-| Admin Analytics (`/api/v1/admin/analytics/summary` — Planned `F-11`) | `GET` | `401` | `403 FORBIDDEN_ROLE` | Permitted *(Planned)* |
+| Admin Analytics (`/api/v1/admin/analytics/summary` — Sprint 3 `F-11`) | `GET` | `401` | `403 FORBIDDEN_ROLE` | Permitted |
