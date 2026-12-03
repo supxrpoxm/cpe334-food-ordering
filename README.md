@@ -1,70 +1,153 @@
-# CPE 334 Lab 5 Starter Files
+# Good Table — Cloud-Native Food Ordering & Inventory Management System
 
-This project takes the CPE 334 Food Ordering application from a laptop to Google Cloud Run with a CI/CD pipeline. These files are adapted for the team's app and stack.
+**Course:** CPE 334 Software Engineering (Semester 1/2026)  
+**Team:** `TH-048 FoodOrderingTeam`  
+**Members:**
+- **Panuwat Boonsak** (`67070501034`, `@supxrpoxm`)
+- **Rattananan Siriponvat** (`67070501038`, `@helloiamyok`)
 
-The app uses Next.js 15 for the frontend, Express and Prisma 6 for the API, and PostgreSQL. The Cloud Run image runs the Next.js server on port 3000 and the API on a private container port.
+**Live Cloud Run URL:** `https://food-ordering-905668196750.asia-southeast1.run.app`  
+**Repository:** `https://github.com/supxrpoxm/cpe334-food-ordering`
 
-## What is in this folder
+---
 
-| File | What it does |
-|---|---|
-| `server/Dockerfile`, `client/Dockerfile`, `client/nginx.conf` | Used by `docker-compose.yml` for local runs: one image for the API, one for the web app served by nginx. |
-| `Dockerfile`, `.dockerignore` | Builds the Next.js standalone frontend and Express API in one image; Next.js proxies `/api` requests to the API. |
-| `docker-compose.yml` | Runs PostgreSQL, a migration/seed job, the API (`localhost:3000`) and the web app (`localhost:5173`) locally. |
-| `server/.env.example`, `client/.env.example` | Every environment variable the app reads, with placeholders only. Copy to `.env` locally and never commit `.env`. |
-| `server/container-entrypoint.cjs` | Starts the API and Next.js processes and shuts both down when the container stops. Migrations run in a separate Cloud Run job. |
-| `.github/workflows/ci-docker.yml` | Runs on every Pull Request: PostgreSQL service, migrate and seed, backend and frontend tests, deploy script tests, Docker build. The job name `test-and-docker` is the required check for the ruleset. |
-| `.github/workflows/deploy.yml` | Runs on every merge into `main`: CI again, build and push the image tagged with the commit SHA, migration job, Cloud Run update, smoke test. Run it by hand with `image_tag` to roll back. |
-| `deploy/deploy.sh` | One-time setup and first deploy: APIs, Artifact Registry, Cloud SQL, secrets, runtime service account, migration job, and Cloud Run service. Run with `DRY_RUN=1` first. |
-| `deploy/release.sh` | Called by `deploy.yml`. Checks the image exists, reads its digest, runs the migration job, and updates the service. |
-| `deploy/smoke_test.py` | Checks `/api/health`, `/api/ready`, `/`, and `/api/v1/products`, plus an optional sign-in. |
-| `deploy/teardown.sh` | Deletes the cloud resources after the course. |
-| `deploy/tests/` | Offline tests for the deploy scripts. CI runs them. |
-| `.github/dependabot.yml` | Opens a Pull Request every week when a GitHub Action used by the workflows has a newer version. |
-| `docs/gcp-first-lab.md` | Step-by-step first deploy from Cloud Shell. |
-| `docs/gcp-cicd-guide.md` | GCP setup, local run, CI, troubleshooting, and cost. |
-| `docs/auto-deploy.md` | Workload Identity Federation, GitHub environment and variables, ruleset, and rollback. |
+## 1. Product Overview & Delivered Feature Scope (Sprints 1–3 Complete)
 
-The guides are in English. The TA team wrote them during their own rehearsal. Values such as `YOUR_PROJECT_ID`, `YOUR_PROJECT_NUMBER`, and `YOUR_ORG/YOUR_REPO` are placeholders for your own. Commit SHAs and revision names in the guides are examples from the rehearsal.
+Good Table is a full-stack, cloud-native food ordering and inventory management system built with **Next.js 15 (React 19, Tailwind CSS 4)**, **Express 4 (Node.js 24, TypeScript)**, **Prisma 6 ORM**, and **PostgreSQL 16**, packaged as a unified multi-stage Docker container and deployed to **Google Cloud Run** + **Cloud SQL** via keyless **Workload Identity Federation (WIF)** CI/CD.
 
-## Order of work
+| Feature ID | Feature Name | Sprint | Status |
+| :--- | :--- | :---: | :---: |
+| **F-01** | Product Catalog Browsing (Live Stock & Pricing) | Sprint 1 | Done |
+| **F-02** | Customer Order Placement & Self-Cancellation (`CR #25`) | Sprint 1 + Lab 7 | Done |
+| **F-03** | Server-Side Stock Validation, Pricing & Atomic Restock Engine | Sprint 1 + Lab 7 | Done |
+| **F-04** | Admin Order Status Lifecycle Management & Audit History | Sprint 1 + Lab 7 | Done |
+| **F-05** | Authentication (`HttpOnly` JWT Cookie), RBAC & Data Isolation | Sprint 1 + Lab 6/7 | Done |
+| **F-07** | Persistent Shopping Cart Management & Atomic Checkout | Sprint 2 | Done |
+| **F-08** | Advanced Catalog Search, Multi-Category Filter & Parallel Queries | Sprint 2 | Done |
+| **F-09** | Mock Payment Gateway Integration (`EX-01`: Idempotency & Guard) | Sprint 2 | Done |
+| **F-06** | Advanced Inventory & Supplier Management (`EX-02`: Row-Locked Restock & Audit Ledger) | Sprint 3 | Done |
+| **F-10** | Post-Payment Refund & Return Workflow (`EX-03`: Optional Atomic Restock) | Sprint 3 | Done |
+| **F-11** | Admin Sales Analytics Dashboard (Aggregated Revenue, Refunds & Top Items) | Sprint 3 | Done |
 
-0. Follow the Lab 5 Student Guide (the episode series from the TA team). This folder is the material it points to.
-1. Run your app locally in production mode, then with `docker compose up --build`.
-2. Make it cloud-ready: reference data and the first administrator are created by the seed; passwords and the JWT signing key are stored in Secret Manager.
-3. Add `ci-docker.yml` and open a Pull Request to see the checks run.
-4. Confirm billing is open and create a budget alert. In Cloud Shell, run `DRY_RUN=1 PROJECT_ID=YOUR_PROJECT_ID bash deploy/deploy.sh`, read the output, then run it without `DRY_RUN`. The TA guides add `--demo`, which loads sample users with a generated password for teaching. Demo accounts are allowed in your project (you will need them for UAT in Lab 6), but their passwords must come from Secret Manager or environment variables, never from code, and must not be shown on screen.
-5. Follow `docs/auto-deploy.md` to create the deploy service account, Workload Identity Federation, the GitHub environment `demo`, and the ruleset for `main`.
-6. Add `deploy.yml` and merge a small change into `main`.
+---
 
-## GitHub settings that deploy.yml expects
+## 2. Architecture & Repository Layout
 
-Environment `demo`, deployable only from `main`, with these variables:
+- **Frontend (`client/`):** Next.js `15.5.6` standalone build serving port `3000` and proxying `/api/*` to the backend via `API_ORIGIN`.
+  - Public / Customer routes: `/products`, `/cart`, `/order`, `/orders/[id]`, `/login`
+  - Admin routes: `/admin/orders`, `/admin/inventory`, `/admin/refunds`, `/admin/analytics`
+- **Backend (`server/`):** Express `4.21.2` + Prisma `6.19.3` on Node.js `24`.
+  - Middleware: `server/src/middleware/auth.ts` (`authenticate`, `authorize`)
+  - Routes: `authRoutes.ts`, `productRoutes.ts`, `cartRoutes.ts`, `orderRoutes.ts`, `adminOrderRoutes.ts`, `adminInventoryRoutes.ts`, `adminRefundRoutes.ts`, `adminAnalyticsRoutes.ts`
+  - Transactional Services: `orderService.ts`, `cartService.ts`, `paymentService.ts`, `mockPaymentGateway.ts`, `inventoryService.ts`, `refundService.ts`, `analyticsService.ts`
+- **Database (`server/prisma/`):** PostgreSQL `16` with 11 relational tables and 5 ordered additive SQL migrations (`20261119000000_init` through `20261203020000_add_refund_requests`).
+- **Tests (`tests/`, `server/tests/`, `deploy/tests/`):**
+  - 11 Vitest integration test suites (`tests/f01-*.test.ts` through `tests/f11-*.test.ts`, **136 integration tests** against real PostgreSQL 16)
+  - Lab 6 regression suite (`server/tests/lab6-regressions.test.tsx`, **5 regression tests**)
+  - Offline deployment script & smoke-test unit tests (`deploy/tests/`)
+- **Deployment & CI/CD (`.github/workflows/`, `deploy/`, `Dockerfile`):**
+  - Unified multi-stage `Dockerfile` + `server/container-entrypoint.cjs` (runs as non-root `USER node`)
+  - `.github/workflows/ci-docker.yml` (`test-and-docker`, required PR check on `main`)
+  - `.github/workflows/deploy.yml` (automatic Cloud Run deploy on merge to `main`, plus manual rollback by 40-char commit SHA)
+- **Engineering Specifications (`docs/`):**
+  - [docs/srs.md](docs/srs.md), [docs/features.md](docs/features.md), [docs/system-sds.md](docs/system-sds.md), [docs/traceability.md](docs/traceability.md), [docs/sprints/](docs/sprints/), [docs/lab7-change-contract.md](docs/lab7-change-contract.md)
 
-| Name | Example |
-|---|---|
-| `GCP_PROJECT_ID` | `YOUR_PROJECT_ID` |
-| `GCP_REGION` | `asia-southeast1` |
-| `WIF_PROVIDER` | `projects/YOUR_PROJECT_NUMBER/locations/global/workloadIdentityPools/github-actions/providers/github-main` |
-| `WIF_SERVICE_ACCOUNT` | `food-ordering-deployer@YOUR_PROJECT_ID.iam.gserviceaccount.com` |
+---
 
-Optional: `SMOKE_EMAIL` as a variable and `SMOKE_PASSWORD` as a secret, for the sign-in check. Set both or neither.
+## 3. Prerequisites & Dependencies
 
-Ruleset for `main`: Enforcement Active, empty bypass list, Require a pull request, Require status checks to pass with `test-and-docker` selected through Add checks, and Require branches to be up to date.
+- **Node.js `24+`** & **npm `10+`**
+- **Docker** & **Docker Compose** (for local PostgreSQL `16-alpine` or full containerized stack)
+- **Python `3.11+`** (only required to run `deploy/smoke_test.py` and `deploy/tests/test_smoke.py`)
 
-## What to change for your project
+---
 
-- Names: the service `food-ordering`, the job `food-ordering-migrate`, the Artifact Registry repository, and the Cloud SQL instance and database appear in `deploy/deploy.sh`, `deploy/release.sh`, and `deploy.yml`.
-- `Dockerfile`: the build commands, the paths copied into the final image, and the port. The final image must contain every file the server and the seed need at run time.
-- `ci-docker.yml`: the install, migrate, seed, test, and build commands for your stack.
-- `deploy/deploy.sh` and `release.sh`: the migration job command (`prisma migrate deploy` and the seed) and the secrets your app reads.
-- `deploy/smoke_test.py`: the endpoints and the expected text. Keep it read-only and do not use the administrator account.
-- Leave alone unless you know why: Workload Identity Federation instead of JSON keys, actions pinned to full commit SHAs, the image tag being the full commit SHA, deploying by image digest, and the `if` conditions on the `test` and `deploy` jobs that make rollback work.
+## 4. Environment Variables (Placeholders Only — Never Commit Real Secrets)
 
-## Rollback
+Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client/.env.local` for local development.
 
-Actions > Deploy demo > Run workflow on `main`, then enter the full 40-character commit SHA of the last release that worked. The workflow skips tests, build, and migration, deploys that image, and runs the smoke test. The database schema is not rolled back, so keep migrations additive.
+| Variable | Component | Description / Example |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | Server / Prisma | PostgreSQL connection string (`postgresql://food_ordering:food_ordering@localhost:5433/food_ordering?schema=public`) |
+| `TEST_DATABASE_URL` | Vitest | Isolated test schema URL (`postgresql://food_ordering:food_ordering@localhost:5433/food_ordering?schema=test`) |
+| `JWT_SECRET` | Server | Signing secret for `HttpOnly` JWT session cookies (Secret Manager in GCP; random local value in dev) |
+| `PORT` | Server | Express API listen port (`3001` locally; `3001` internal behind Next.js in Cloud Run container) |
+| `API_ORIGIN` | Client (Next.js) | Backend API origin for `/api/*` rewrites (`http://localhost:3001` locally; `http://127.0.0.1:3001` in unified container) |
+| `BCRYPT_SALT_ROUNDS` | Server | Password hashing cost factor (`10`) |
+| `SEED_DEMO_DATA` | Prisma Seed | Set `true` to seed synthetic demo customer accounts alongside the administrator account |
+| `ADMIN_PASSWORD` | Prisma Seed | Password for `admin@example.com` (required when `NODE_ENV=production`; injected via Secret Manager in GCP) |
+| `DEMO_USER_PASSWORD` | Prisma Seed | Password for `customer@example.com` (required in production when `SEED_DEMO_DATA=true`) |
+| `DEMO_USER_B_PASSWORD` | Prisma Seed | Password for `customer-b@example.com` (required in production when `SEED_DEMO_DATA=true`) |
 
-## Cost
+### Synthetic Seed Accounts
+Running `server/prisma/seed.ts` idempotently provisions 7 menu items across 3 categories (`Rice Bowls`, `Noodles`, `Drinks`) and 3 synthetic accounts (`admin@example.com` [`ADMIN`], `customer@example.com` [`CUSTOMER`], `customer-b@example.com` [`CUSTOMER`]). Production/Cloud Run passwords are stored exclusively in GCP Secret Manager and provided to graders only through the private course handoff.
 
-Cloud SQL is billed for every hour it exists. The TA team estimated about USD 14 to 18 per project per month with light use in October 2026. Create the budget alert before anything else, and run `deploy/teardown.sh` when the course ends.
+---
+
+## 5. Local Setup, Migration, Seed & Run Commands
+
+### Option A: Full Local Stack via Docker Compose
+```bash
+docker compose up --build
+```
+- Starts PostgreSQL 16 (`localhost:5433`), applies all 5 Prisma SQL migrations (`prisma migrate deploy`), runs the idempotent seed, starts Express API (`http://localhost:3001`), and serves Next.js UI (`http://localhost:3000`).
+
+### Option B: Local Native Development (with Docker PostgreSQL)
+```bash
+# 1. Install dependencies (root, server, client)
+npm install
+npm --prefix server install
+npm --prefix client install
+
+# 2. Start PostgreSQL 16 container and wait until healthy
+npm run db:up
+npm run db:wait
+
+# 3. Generate Prisma Client, apply migrations, and seed synthetic data
+npx prisma generate --schema server/prisma/schema.prisma
+DATABASE_URL="postgresql://food_ordering:food_ordering@localhost:5433/food_ordering?schema=public" \
+  npx prisma migrate deploy --schema server/prisma/schema.prisma
+npm run seed
+
+# 4. Run Backend API (port 3001) and Frontend UI (port 3000) in two terminals
+npm run dev:server
+npm run dev:client
+```
+
+---
+
+## 6. Build, Verification & Test Commands
+
+```bash
+# TypeScript static typechecking (root + server + client)
+npm run typecheck
+npm --prefix server run build
+npx --prefix client tsc --noEmit
+
+# Full Vitest integration suite against PostgreSQL 16 (11 files, 136 tests: F-01 through F-11)
+npx vitest run
+
+# Lab 6 UAT regression suite (5 tests)
+npx vitest run --config server/vitest.lab6.config.ts
+
+# Deploy script syntax & offline unit tests
+bash -n deploy/deploy.sh deploy/teardown.sh deploy/release.sh
+bash deploy/tests/test_deploy_stub.sh
+bash deploy/tests/test_release_stub.sh
+python3 -m unittest discover -s deploy/tests -p 'test_smoke.py'
+
+# Production unified container build verification
+docker build -t food-ordering:latest .
+
+# Post-deployment live smoke test (read-only health/ready/HTML/catalog checks)
+python3 deploy/smoke_test.py https://food-ordering-905668196750.asia-southeast1.run.app
+```
+
+---
+
+## 7. CI/CD, Cloud Run Deployment & Rollback
+
+1. **Pull Request Gate (`.github/workflows/ci-docker.yml`):** Protected `main` branch requires PR review + green `test-and-docker` check (deploy script tests → PostgreSQL 16 `prisma migrate deploy` + `npx vitest run` → Next.js production build → Docker image build).
+2. **Automatic Deployment (`.github/workflows/deploy.yml`):** Every merge into `main` re-runs CI, authenticates to GCP (`cpe334-th-048-p4`, `asia-southeast1`) via keyless Workload Identity Federation (`environment: demo`), builds & pushes the commit-SHA-tagged image to Artifact Registry, runs `deploy/release.sh` (digest verification → `food-ordering-migrate` Cloud Run Job → `food-ordering` Cloud Run Service update), and executes `deploy/smoke_test.py`.
+3. **Rollback:** Go to **Actions → Deploy demo → Run workflow** on `main` and supply `image_tag` = the full 40-character commit SHA of a prior verified image. Tests, build, and migrations are skipped (all migrations are strictly additive), Cloud Run shifts 100% traffic to the target digest, and smoke tests verify recovery.
+4. **Teardown:** Run `deploy/teardown.sh` after the grading window closes to stop Cloud SQL billing.

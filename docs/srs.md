@@ -1,6 +1,6 @@
 # Software Requirements Specification (SRS) and Product Scope
 
-> **Version:** `v2.1.0-deliverable2` (Updated for Deliverable 2: Sprint 1 `v1.0.0-sprint1` + Lab 6 UAT `09c173b` + Lab 7 CR #25 `v1.1-lab7-cr#25` + Sprint 2 `v2.0.0-sprint2` (`F-07`, `F-08`, `F-09`) + Sprint 3 working progress (`F-06`, `F-10`) and planned `F-11`).
+> **Version:** `v3.0.0-final-rc` (Complete 3-Sprint Final Baseline: Sprint 1 `v1.0.0-sprint1` + Lab 6 UAT `09c173b` + Lab 7 CR #25 `v1.1-lab7-cr#25` + Sprint 2 `v2.0.0-sprint2` (`F-07`–`F-09`) + Sprint 3 Complete (`F-06`, `F-10` @ `v2.1.0-d2-rc1`, and `F-11` @ `43c7066`)).
 
 ## 1. Stakeholder Problem & Context
 ร้านค้าอาหารขนาดเล็ก (`Good Table — TH-048 FoodOrderingTeam`) ต้องการระบบรับรายการสั่งซื้อและบริหารจัดการสินค้าออนไลน์ (Cloud-Native Food Ordering & Inventory Management System) เพื่อรองรับการเลือกดูเมนูและสต็อกจริง การจัดการตะกร้าสินค้า การคำนวณราคาและตัดสต็อกฝั่ง Server การชำระเงินจำลอง การจัดการคำสั่งซื้อ การบริหารซัพพลายเออร์/เติมสต็อก และกระบวนการคืนเงินหลังชำระเงินอย่างปลอดภัยและตรวจสอบย้อนหลังได้
@@ -26,7 +26,7 @@
 - เรียกดูและกรองคำสั่งซื้อทั้งหมด และเปลี่ยนสถานะตาม State Machine พร้อมคืนสต็อกอัตโนมัติเมื่อยกเลิก (`F-04`, `CR #25`) รวมถึงตรวจสอบประวัติการชำระเงิน (`F-09`)
 - บริหารซัพพลายเออร์ ตรวจสอบสินค้าใกล้หมด เติมสต็อกแบบอะตอมิก และตรวจสอบ Inventory Movement Audit Ledger (`F-06`)
 - พิจารณาอนุมัติหรือปฏิเสธคำขอคืนเงิน/คืนสินค้าของลูกค้า พร้อมตัวเลือกคืนสต็อกแบบอะตอมิก (`F-10`)
-- ดูรายงานสรุปยอดขายและสถานะคำสั่งซื้อ (`F-11` — Planned for Sprint 3 completion before 13 Dec)
+- ดูรายงานสรุปยอดขาย ยอดคืนเงินที่อนุมัติ ยอดขายสุทธิ สถานะคำสั่งซื้อ และสินค้าขายดี Top 10 ตามช่วงวันที่ (`F-11`)
 
 > **Role implementation note (`Decision-04`):** ระบบใช้ Prisma `Role` enum เพียง `CUSTOMER` และ `ADMIN`; ยังไม่แยก role `STAFF` โดยผู้ใช้ฝ่ายปฏิบัติการร้านค้าใช้ role `ADMIN`
 
@@ -34,14 +34,13 @@
 
 ## 3. Product Scope & Current Exclusions
 
-### 3.1 Delivered Scope (Through Deliverable 2)
+### 3.1 Delivered Scope (Complete Across Sprints 1–3)
 - **Sprint 1 + Labs 5–7 (`F-01`–`F-05`, `CR #25`):** Auth/RBAC (`HttpOnly` JWT cookie + `GET /api/auth/me`), Catalog, Transactional Ordering, Admin Lifecycle, Atomic Stock Restoration & Customer Self-Cancellation, Cloud Run Deployment & CI/CD.
 - **Sprint 2 (`v2.0.0-sprint2`: `F-07`, `F-08`, `F-09`):** Persistent Cart & Atomic Cart Checkout (`cart_items`), Advanced Search/Multi-Category Filter/Sort & Parallel Query Optimization, Mock Payment Gateway Integration (`payments`, replacing `EX-01`).
-- **Sprint 3 Working Progress (`F-06`, `F-10`):** Supplier Management, Atomic Restock, Low-Stock Alerts & Audit Ledger (`suppliers`, `inventory_movements`, replacing `EX-02`); Post-Payment Refund & Return Workflow (`refund_requests`, replacing `EX-03`).
+- **Sprint 3 Complete (`F-06`, `F-10`, `F-11`):** Supplier Management (with case-insensitive DB unique index), Atomic Restock, Low-Stock Alerts & Audit Ledger (`suppliers`, `inventory_movements`, replacing `EX-02`); Post-Payment Refund & Return Workflow (`refund_requests`, replacing `EX-03`); Admin Sales Analytics Dashboard (`GET /api/v1/admin/analytics/summary`, `/admin/analytics`).
 
-### 3.2 Remaining Bounded Scope (Before 13 Dec 2026) & Explicit Exclusions
-- **Planned Sprint 3 Remaining (`F-11`):** Admin Sales Analytics Dashboard (`GET /api/v1/admin/analytics/summary`, `/admin/analytics`) and final production hardening/UAT.
-- **Explicit Out-of-Scope Boundaries:** Real banking/external card settlement (simulated via `F-09` Mock Payment Gateway), public self-registration/password reset (seeded synthetic test accounts used per course rules), and separate `STAFF` role (`Decision-04`).
+### 3.2 Explicit Out-of-Scope Boundaries
+- **Explicit Exclusions:** Real banking/external card settlement (simulated via `F-09` Mock Payment Gateway), public self-registration/password reset (seeded synthetic test accounts used per course rules), and separate `STAFF` role (`Decision-04`).
 
 ---
 
@@ -56,7 +55,7 @@
 - **FR-06 (Mock Payment Gateway Integration — Sprint 2 `F-09` / `EX-01`):** ลูกค้าเจ้าของคำสั่งซื้อ `PENDING` สามารถชำระเงินผ่าน Mock Payment Gateway (`MOCK_CARD`/`MOCK_PROMPTPAY`) รองรับผลลัพธ์ `APPROVE`/`DECLINE` บันทึก `Payment` และดูประวัติการชำระเงินได้ (Admin ดูเพื่อ Audit ได้)
 - **FR-07 (Advanced Inventory & Supplier Management — Sprint 3 `F-06` / `EX-02`):** Admin สามารถเพิ่ม/ดูซัพพลายเออร์ ดูรายการสินค้าใกล้หมดตาม Threshold เติมสต็อกสินค้าแบบอะตอมิก และตรวจสอบประวัติการเคลื่อนไหวสต็อก (`inventory_movements`)
 - **FR-08 (Post-Payment Refund & Return Workflow — Sprint 3 `F-10` / `EX-03`):** ลูกค้าเจ้าของคำสั่งซื้อสถานะ `PAID`/`SHIPPED`/`COMPLETED` สามารถส่งคำขอคืนเงิน/คืนสินค้า และ Admin สามารถเรียกดู กรอง และอนุมัติหรือปฏิเสธคำขอพร้อมตัวเลือกคืนสต็อกแบบอะตอมิก
-- **FR-09 (Admin Sales Analytics Dashboard — Planned Sprint 3 `F-11`):** Admin สามารถเรียกดูสรุปยอดขาย จำนวนออเดอร์แยกตามสถานะ ภาพรวมการคืนเงิน และสินค้าขายดีตามช่วงวันที่
+- **FR-09 (Admin Sales Analytics Dashboard — Sprint 3 `F-11`):** Admin สามารถเรียกดูสรุปยอดขายขั้นต้น ยอดคืนเงินที่อนุมัติ ยอดขายสุทธิ จำนวนออเดอร์แยกตามสถานะ ภาพรวมการคืนเงิน และสินค้าขายดี Top 10 ตามช่วงวันที่ผ่าน `GET /api/v1/admin/analytics/summary` และหน้า `/admin/analytics`
 
 ### 4.2 Business Rules (BR)
 - **BR-01 (Stock Validation & Atomic Stock Restoration):** ปฏิเสธการสั่งซื้อเมื่อ `quantity > stockQuantity` (`409 INSUFFICIENT_STOCK`) หรือ `quantity <= 0` (`400 VALIDATION_ERROR`); การยกเลิกที่ถูกต้อง (`-> CANCELLED`) ต้องคืนสต็อกสินค้าทุกรายการแบบอะตอมิกโดยไม่คืนซ้ำ
