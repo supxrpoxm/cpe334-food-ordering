@@ -34,15 +34,15 @@ Good Table is a full-stack, cloud-native food ordering and inventory management 
 ## 2. Architecture & Repository Layout
 
 - **Frontend (`client/`):** Next.js `15.5.6` standalone build serving port `3000` and proxying `/api/*` to the backend via `API_ORIGIN`.
-  - Public / Customer routes: `/products`, `/cart`, `/order`, `/orders/[id]`, `/login`
-  - Admin routes: `/admin/orders`, `/admin/inventory`, `/admin/refunds`, `/admin/analytics`
+  - Public / Customer routes: `/products` (multi-category, search, `minPrice`/`maxPrice`, `inStock`, sort), `/cart`, `/order`, `/orders` (Customer My Orders history), `/orders/[id]`, `/login`
+  - Admin routes: `/admin/orders` (with status filter), `/admin/inventory`, `/admin/refunds`, `/admin/analytics`
 - **Backend (`server/`):** Express `4.21.2` + Prisma `6.19.3` on Node.js `24`.
   - Middleware: `server/src/middleware/auth.ts` (`authenticate`, `authorize`)
   - Routes: `authRoutes.ts`, `productRoutes.ts`, `cartRoutes.ts`, `orderRoutes.ts`, `adminOrderRoutes.ts`, `adminInventoryRoutes.ts`, `adminRefundRoutes.ts`, `adminAnalyticsRoutes.ts`
-  - Transactional Services: `orderService.ts`, `cartService.ts`, `paymentService.ts`, `mockPaymentGateway.ts`, `inventoryService.ts`, `refundService.ts`, `analyticsService.ts`
+  - Transactional Services: `orderService.ts` (`requireActiveProducts: true` across cart & direct order paths), `cartService.ts`, `paymentService.ts`, `mockPaymentGateway.ts`, `inventoryService.ts`, `refundService.ts`, `analyticsService.ts`
 - **Database (`server/prisma/`):** PostgreSQL `16` with 11 relational tables and 5 ordered additive SQL migrations (`20261119000000_init` through `20261203020000_add_refund_requests`).
 - **Tests (`tests/`, `server/tests/`, `deploy/tests/`):**
-  - 11 Vitest integration test suites (`tests/f01-*.test.ts` through `tests/f11-*.test.ts`, **136 integration tests** against real PostgreSQL 16)
+  - 11 Vitest integration test suites (`tests/f01-*.test.ts` through `tests/f11-*.test.ts`, **137 integration tests** against real PostgreSQL 16)
   - Lab 6 regression suite (`server/tests/lab6-regressions.test.tsx`, **5 regression tests**)
   - Offline deployment script & smoke-test unit tests (`deploy/tests/`)
 - **Deployment & CI/CD (`.github/workflows/`, `deploy/`, `Dockerfile`):**
@@ -124,7 +124,7 @@ npm run typecheck
 npm --prefix server run build
 npx --prefix client tsc --noEmit
 
-# Full Vitest integration suite against PostgreSQL 16 (11 files, 136 tests: F-01 through F-11)
+# Full Vitest integration suite against PostgreSQL 16 (11 files, 137 tests: F-01 through F-11)
 npx vitest run
 
 # Lab 6 UAT regression suite (5 tests)
@@ -147,7 +147,7 @@ python3 deploy/smoke_test.py https://food-ordering-905668196750.asia-southeast1.
 
 ## 7. CI/CD, Cloud Run Deployment & Rollback
 
-1. **Pull Request Gate (`.github/workflows/ci-docker.yml`):** Protected `main` branch requires PR review + green `test-and-docker` check (deploy script tests → PostgreSQL 16 `prisma migrate deploy` + `npx vitest run` → Next.js production build → Docker image build).
+1. **Pull Request Gate (`.github/workflows/ci-docker.yml`):** Protected `main` branch requires PR review + green `test-and-docker` check (deploy script tests → `npm run typecheck` + PostgreSQL 16 `prisma migrate deploy` + `npx vitest run` → Next.js production build → `server/vitest.lab6.config.ts` → Docker image build).
 2. **Automatic Deployment (`.github/workflows/deploy.yml`):** Every merge into `main` re-runs CI, authenticates to GCP (`cpe334-th-048-p4`, `asia-southeast1`) via keyless Workload Identity Federation (`environment: demo`), builds & pushes the commit-SHA-tagged image to Artifact Registry, runs `deploy/release.sh` (digest verification → `food-ordering-migrate` Cloud Run Job → `food-ordering` Cloud Run Service update), and executes `deploy/smoke_test.py`.
 3. **Rollback:** Go to **Actions → Deploy demo → Run workflow** on `main` and supply `image_tag` = the full 40-character commit SHA of a prior verified image. Tests, build, and migrations are skipped (all migrations are strictly additive), Cloud Run shifts 100% traffic to the target digest, and smoke tests verify recovery.
 4. **Teardown:** Run `deploy/teardown.sh` after the grading window closes to stop Cloud SQL billing.

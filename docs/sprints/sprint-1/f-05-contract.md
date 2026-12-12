@@ -166,8 +166,9 @@
   - `User.name` (`String`): ข้อมูลแสดงผล
   - `User.role` (`Role` Enum: `CUSTOMER`, `ADMIN`; default `CUSTOMER`): ใช้สำหรับ Authorization; `STAFF` ยังไม่รองรับใน Sprint 1
   - `User.createdAt` / `User.updatedAt`: Audit Timestamp
-  - ไม่มี `Session`/`RefreshToken` Table ใน Sprint 1; JWT เป็น Stateless และใช้ `JWT_SECRET` จาก Environment Variable
+  - ไม่มี `Session`/`RefreshToken` Table; JWT เป็น Stateless และใช้ `JWT_SECRET` จาก Environment Variable
   - Seed Script ต้องสร้าง Seeded Test Accounts ตาม Assumption-01 โดยรหัสผ่านต้องถูก Hash ด้วย `bcrypt` และไม่ถูก Commit เป็น Plaintext ใน Source Code
+  - **Cross-Sprint Access Matrix Note:** ตารางด้านบนเป็นขอบเขตเดิมของ Sprint 1 + Lab 7 (`CR #25`); สำหรับตารางสิทธิ์ฉบับสมบูรณ์ของทุก Endpoint ทั้ง 3 Sprints (รวม `/api/cart*`, `/api/orders/:id/pay`, `/api/orders/:id/payments`, `/api/orders/:id/refunds`, `/api/v1/admin/suppliers`, `/api/v1/admin/inventory/*`, `/api/v1/admin/refunds*`, และ `/api/v1/admin/analytics/summary`) ให้อ้างอิง **`docs/system-sds.md` §3**
 
 ## 3. Acceptance Criteria (AC)
 
@@ -205,4 +206,5 @@
 - **TDD Evidence:**
   - Red Phase (Failing Tests): https://github.com/supxrpoxm/cpe334-food-ordering/commit/a3f67a7
   - Green Phase (Passing Implementation): https://github.com/supxrpoxm/cpe334-food-ordering/commit/72e50da
-- **Merged PR:** [รอใส่ลิงก์ GitHub PR หลังเพื่อนกด Merge เข้า staging]
+  - Lab 6 Regression (`REG-24-*`): `ab3e0cc` / `40b8632` (`5/5 PASS`)
+- **Merged PRs:** PR #8 (`feat/sprint1-implementation` → `staging`) → PR #9 (`staging` → `main` commit `011fa42`, `v1.0.0-sprint1`) · CR #25 PR #26 (`f84d19a`)
