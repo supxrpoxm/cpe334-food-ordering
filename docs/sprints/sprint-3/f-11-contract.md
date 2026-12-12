@@ -19,9 +19,17 @@ Provide administrators with a server-aggregated sales analytics dashboard summar
 
 ---
 
-## 2. API Contract
+## 2. UI & API Specification
 
-### `GET /api/v1/admin/analytics/summary`
+### 2.1 UI Behavior (`client/app/admin/analytics/page.tsx` & `client/app/auth-header.tsx`)
+- **Navigation Link:** `client/app/auth-header.tsx` renders an **Analytics** link (`/admin/analytics`) exclusively when `user.role === 'ADMIN'`.
+- **Dashboard Page (`/admin/analytics`):**
+  - Displays a **Date-Range Filter Form** (`From date` / `To date` `<input type="date">`, `Apply filter`, `Clear` button) backed by `GET /api/v1/admin/analytics/summary?from=...&to=...`.
+  - Displays **4 KPI Summary Cards:** Gross Revenue (`PAID`/`SHIPPED`/`COMPLETED`), Approved Refunds (`refundedAmount`), Net Revenue (`totalRevenue - refundedAmount`), and Total Orders.
+  - Displays **Order Status Distribution** grid across all 8 `OrderStatus` values, **Refund Overview** (`Requested`, `Approved`, `Rejected`), and **Top-Selling Menu Items** table (Top 10 by `unitsSold DESC`, `revenue DESC`).
+  - Displays accessible `role="alert"` error feedback on `400 VALIDATION_ERROR` or `401`/`403` access denials.
+
+### 2.2 API Contract (`GET /api/v1/admin/analytics/summary`)
 - **Auth:** `ADMIN` (`HttpOnly` JWT cookie)
 - **Query Parameters:**
   - `from` *(optional)*: `YYYY-MM-DD` or ISO-8601 timestamp

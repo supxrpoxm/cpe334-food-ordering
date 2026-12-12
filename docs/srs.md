@@ -1,6 +1,6 @@
 # Software Requirements Specification (SRS) and Product Scope
 
-> **Version:** `v3.0.0-final-rc` (Complete 3-Sprint Final Baseline: Sprint 1 `v1.0.0-sprint1` + Lab 6 UAT `09c173b` + Lab 7 CR #25 `v1.1-lab7-cr#25` + Sprint 2 `v2.0.0-sprint2` (`F-07`–`F-09`) + Sprint 3 Complete (`F-06`, `F-10` @ `v2.1.0-d2-rc1`, and `F-11` @ `bd0a852`)).
+> **Version:** `v3.0.0-final-rc` (Complete 3-Sprint Final Baseline: Sprint 1 `v1.0.0-sprint1` + Lab 6 UAT `09c173b` + Lab 7 CR #25 `v1.1-lab7-cr#25` + Sprint 2 `v2.0.0-sprint2` (`F-07`–`F-09`) + Sprint 3 Complete (`F-06`, `F-10`, `F-11` on `main` `5b81592` / Cloud Run `food-ordering-00030-htw`) + Final Audit & UAT Hardening `bd7f960`).
 
 ## 1. Stakeholder Problem & Context
 ร้านค้าอาหารขนาดเล็ก (`Good Table — TH-048 FoodOrderingTeam`) ต้องการระบบรับรายการสั่งซื้อและบริหารจัดการสินค้าออนไลน์ (Cloud-Native Food Ordering & Inventory Management System) เพื่อรองรับการเลือกดูเมนูและสต็อกจริง การจัดการตะกร้าสินค้า การคำนวณราคาและตัดสต็อกฝั่ง Server การชำระเงินจำลอง การจัดการคำสั่งซื้อ การบริหารซัพพลายเออร์/เติมสต็อก และกระบวนการคืนเงินหลังชำระเงินอย่างปลอดภัยและตรวจสอบย้อนหลังได้

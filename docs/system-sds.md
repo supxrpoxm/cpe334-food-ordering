@@ -6,7 +6,7 @@
 
 ### 1.1 Architecture & Stack Choice
 - **Presentation Layer (Frontend):** Next.js `15.5.6` (React `19.1.1`, Tailwind CSS `4`, `output: "standalone"`) ให้บริการ UI ผ่านพอร์ต `3000` และ Proxy คำขอ `/api/*` ไปยัง Backend
-  - Customer/Public Pages: `/products`, `/cart`, `/order`, `/orders/[id]`, `/login`
+  - Customer/Public Pages: `/products`, `/cart`, `/order`, `/orders`, `/orders/[id]`, `/login`
   - Admin Pages: `/admin/orders`, `/admin/inventory`, `/admin/refunds`, `/admin/analytics`
 - **Application & API Layer (Backend):** Node.js `24` + Express `4.21.2` (`server/src/app.ts`) แยกโครงสร้างชัดเจนระหว่าง:
   - Middleware: `server/src/middleware/auth.ts` (`authenticate`, `authorize`)

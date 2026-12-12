@@ -163,4 +163,4 @@
 - **TDD Evidence:**
   - Red Phase (Failing Tests): https://github.com/supxrpoxm/cpe334-food-ordering/commit/a3f67a7
   - Green Phase (Passing Implementation): https://github.com/supxrpoxm/cpe334-food-ordering/commit/72e50da
-- **Merged PR:** [รอใส่ลิงก์ GitHub PR หลังเพื่อนกด Merge เข้า staging]
+- **Merged PRs:** PR #8 (`feat/sprint1-implementation` → `staging`) → PR #9 (`staging` → `main` commit `011fa42`, `v1.0.0-sprint1`) · Active-product consistency hardening (`bd7f960`: `requireActiveProducts: true` on direct `POST /api/orders` matching `F-07` cart checkout)

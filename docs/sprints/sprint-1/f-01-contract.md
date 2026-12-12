@@ -17,10 +17,11 @@
 ## 2. Technical Specification
 - **UI Behavior:** 
   - หน้าแสดงรายการสินค้ารองรับ Responsive Layout (Grid view)
-  - มี Search Bar และ Filter Dropdown สำหรับหมวดหมู่
+  - มี Search Bar และ Filter Dropdown / Category Chips พร้อมช่องกรองราคา (`Min ฿` / `Max ฿`) และ `In stock only`
   - รองรับ Pagination แบบ Server-side
 - **API Methods & Paths:** 
-  - `GET /api/v1/products` (รายการสินค้าพร้อม Filter/Search/Pagination)
+  - `GET /api/v1/products` (รายการสินค้าพร้อม Filter/Search/Pagination — ขยายใน Sprint 2 `F-08` ด้วย `categories`, `inStock`, `minPrice`, `maxPrice`, `sort`)
+  - `GET /api/v1/products/categories` *(เพิ่มใน Sprint 2 `F-08`)*
   - `GET /api/v1/products/:id` (รายละเอียดสินค้าตาม ID)
 - **Request, Response & Error Shapes:**
   - `GET /api/v1/products` Success (200 OK):
@@ -31,9 +32,9 @@
         {
           "id": "prod_123",
           "name": "ชุดข้าวผัดกุ้ง",
-          "price": 85.00,
+          "price": "85.00",
           "category": "Main Course",
-          "imageUrl": "[https://cdn.example.com/images/prod_123.jpg](https://cdn.example.com/images/prod_123.jpg)",
+          "imageUrl": "https://cdn.example.com/images/prod_123.jpg",
           "inStock": true,
           "stockQuantity": 15
         }
@@ -78,4 +79,5 @@
 - **TDD Evidence:**
   - Red Phase (Failing Tests): https://github.com/supxrpoxm/cpe334-food-ordering/commit/a3f67a7
   - Green Phase (Passing Implementation): https://github.com/supxrpoxm/cpe334-food-ordering/commit/72e50da
-- **Merged PR:** [รอใส่ลิงก์ GitHub PR หลังเพื่อนกด Merge เข้า staging]
+- **Merged PRs (`v1.0.0-sprint1`):** PR #8 (`feat/sprint1-implementation` → `staging`: https://github.com/supxrpoxm/cpe334-food-ordering/pull/8) → PR #9 (`staging` → `main` commit `011fa42`: https://github.com/supxrpoxm/cpe334-food-ordering/pull/9)
+- **Sprint 2 Extension (`F-08`):** Extended cleanly via `docs/deliverable-2/02_part_b_sprint2.md` §1.2 and PR #31 (`b6bbeb0`, `v2.0.0-sprint2`).

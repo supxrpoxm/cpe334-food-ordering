@@ -130,12 +130,13 @@ jobs:
           BCRYPT_SALT_ROUNDS: "10"
         run: |
           npm install
+          npm run typecheck
           npx prisma generate --schema server/prisma/schema.prisma
           npx prisma migrate deploy --schema server/prisma/schema.prisma
           npx vitest run
 
       # ------------------------------------------------------------------------
-      # 5. Frontend: install -> production build
+      # 5. Frontend: install -> production build -> Lab 6 regression suite
       #    CHANGE ME: remove or replace if there is no separate frontend.
       # ------------------------------------------------------------------------
       - name: Install & Build Frontend (Production Build)
@@ -143,6 +144,9 @@ jobs:
         run: |
           npm install
           npm run build
+
+      - name: Run Lab 6 Regression Suite
+        run: npx vitest run --config server/vitest.lab6.config.ts
 
       # ------------------------------------------------------------------------
       # 6. Make sure the production image still builds (image is not pushed here)

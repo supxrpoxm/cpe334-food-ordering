@@ -175,18 +175,18 @@
   - Constraint: `quantity` ต้องเป็น Integer > 0 (Application-level validation ร่วมกับ F-03)
   - Constraint: `unitPrice` ต้องเป็น Snapshot จาก `Product.price` ณ เวลาสร้าง Order และต้องไม่ถูกแก้ไขย้อนหลังเมื่อราคาสินค้าเปลี่ยน
   - Constraint: `totalAmount = SUM(OrderItem.quantity × OrderItem.unitPrice)` และคำนวณฝั่ง Server เท่านั้น
-  - ไม่มีตาราง `Cart` ใน Sprint 1 เนื่องจาก Cart Management ถูกจัดสรรใน Sprint 2
+  - **Baseline Note (Sprints 2–3 Evolution):** ใน Sprint 1 ยังไม่มีตาราง `cart_items` แต่ถูกเพิ่มภายหลังใน **Sprint 2 `F-07`** (`20261202000000_add_cart_items`), และใน Final Hardening เพิ่มการตรวจสอบ `requireActiveProducts: true` บน `POST /api/orders` (`STS-F02-19`, `bd7f960`) รวมถึงหน้า `/orders` (`client/app/orders/page.tsx`) สำหรับดูประวัติออเดอร์ของลูกค้า
 
 ## 3. Acceptance Criteria (AC)
 
 | AC ID | Observable Expected Outcome | Relevant Negative / Boundary Behavior | Role Restrictions |
 | :--- | :--- | :--- | :--- |
 | **AC-02** | Customer ที่ Login แล้วส่ง Order ที่ถูกต้องได้รับ `201 Created`, Order มีสถานะ `PENDING`, `totalAmount` คำนวณจากราคาในฐานข้อมูล, `OrderItem.unitPrice` เป็น Snapshot และสต็อกลดลงตามจำนวน | `items` ว่าง → `400`; `quantity > stock` → `409`; ไม่มี Token → `401`; Admin → `403` | Customer เท่านั้น; Admin และ Unauthenticated ถูกปฏิเสธ |
-| **AC-02.1** | Payload ที่ถูกต้องผ่าน Validation และสร้าง Order ได้เมื่อ `productId` มีอยู่จริงและ `quantity` เป็น Integer > 0 | `quantity = 0`, ติดลบ, ทศนิยม, `productId` ซ้ำ, `items` ไม่ใช่ Array → `400`; `productId` ไม่มี → `404`; ต้องไม่มีการเขียนฐานข้อมูลเมื่อ Validation ล้มเหลว | Customer เท่านั้น |
+| **AC-02.1** | Payload ที่ถูกต้องผ่าน Validation และสร้าง Order ได้เมื่อ `productId` มีอยู่จริง (`isActive: true`) และ `quantity` เป็น Integer > 0 | `quantity = 0`, ติดลบ, ทศนิยม, `productId` ซ้ำ, `items` ไม่ใช่ Array → `400`; `productId` ไม่มีหรือ `isActive: false` (`STS-F02-19`) → `404 PRODUCT_NOT_FOUND`; ต้องไม่มีการเขียนฐานข้อมูลเมื่อ Validation ล้มเหลว | Customer เท่านั้น |
 | **AC-02.2** | ระบบใช้ราคาจากฐานข้อมูลและไม่ยอมรับราคาจาก Client | Client ส่ง `unitPrice` หรือ `totalAmount` → `400 CLIENT_PRICE_NOT_ALLOWED`; ต้องไม่มี Order ถูกสร้าง | Customer เท่านั้น |
 | **AC-02.3** | ระบบระบุตัวตนจาก JWT Cookie และผูก Order กับ `userId` ของผู้ใช้ที่ Login | Body `userId` ไม่ตรงกับ JWT → `403 FORBIDDEN_RESOURCE`; ไม่มี/หมดอายุ/แก้ไข Token → `401`; Admin → `403` | Customer เท่านั้น; ห้ามสร้างแทนผู้อื่น |
 | **AC-02.4** | Boundary ของสต็อกทำงานถูกต้อง: `quantity = stockQuantity` สั่งซื้อสำเร็จและสต็อกเหลือ `0`; Multiple Items ถูกตัดสต็อกแบบ All-or-Nothing | `quantity = stockQuantity + 1` → `409`; Multiple Items ที่มีรายการหนึ่งสต็อกไม่พอ → ทั้ง Request ถูก Rollback | Customer เท่านั้น |
-| **AC-02.5** | Sprint 1 สร้าง Order สถานะ `PENDING` โดยไม่เรียก Real Payment Gateway และไม่มีฟิลด์ Payment ใน Response | Client กำหนด `status` → `400 VALIDATION_ERROR`; Client ส่ง `totalAmount` → `400 CLIENT_PRICE_NOT_ALLOWED`; ไม่มีการเปลี่ยนสถานะเป็น `PAID` อัตโนมัติ | Customer เท่านั้น; การเปลี่ยนสถานะเป็น `PAID` เป็นสิทธิ์ของ Admin ผ่าน F-04 |
+| **AC-02.5** | Sprint 1 สร้าง Order สถานะ `PENDING` โดยไม่เรียก Real Payment Gateway และไม่มีฟิลด์ Payment ใน Response *(ภายหลังใน Sprint 2 `F-09` เพิ่ม `POST /api/orders/:id/pay` ให้ลูกค้าชำระเงินผ่าน Mock Payment Gateway เพื่อเปลี่ยน `PENDING → PAID` และใน Sprint 3 `F-10` เพิ่มคำขอคืนเงินหลังชำระเงิน)* | Client กำหนด `status` → `400 VALIDATION_ERROR`; Client ส่ง `totalAmount` → `400 CLIENT_PRICE_NOT_ALLOWED` | Customer เท่านั้น (`POST /api/orders/:id/pay` ของ `F-09` และ Admin update ใน `F-04`) |
 | **AC-02.6** *(`v1.1-lab7-cr#25`)* | Customer เจ้าของ Order ยกเลิก `PENDING` order ผ่าน `PATCH /api/orders/:id/cancel` ได้ `200 OK`, สถานะเปลี่ยนเป็น `CANCELLED`, `stockRestored = true`, คืน `Product.stockQuantity` ครบทุกรายการแบบ Atomic และบันทึก `OrderStatusHistory` (`changedById = customer.id`) | สถานะไม่ใช่ `PENDING` (`CONFIRMED`, `PREPARING`, `READY`, `PAID`, `SHIPPED`, `COMPLETED`, `CANCELLED`) → `400 INVALID_STATUS_TRANSITION`; Order ID ไม่พบ/ไม่ใช่ UUID → `404 ORDER_NOT_FOUND`; Concurrent double-cancel คืนสต็อกได้ครั้งเดียว; DB error → `500` Rollback ทั้งหมด | Owning `CUSTOMER` เท่านั้น; Customer B → `403 FORBIDDEN_RESOURCE`; `ADMIN` → `403 FORBIDDEN_ROLE`; Unauthenticated → `401` |
 
 ## 4. Software Test Specification (STS)
@@ -211,9 +211,11 @@
 | **STS-F02-16** *(`v1.1-lab7-cr#25`)* | AC-02.6 | Concurrency / DB Integration | Seed Customer A, Admin, Product (`stock = 10`), Customer A สร้าง `PENDING` Order qty `4` (สต็อกเหลือ `6`) | ยิง `PATCH /api/orders/:id/cancel` พร้อมกัน 2 ครั้ง และทดสอบยิง Customer cancel แข่งกับ Admin `CANCELLED`/`CONFIRMED` | มีเพียง 1 Request ได้ `200 OK` อีก Request ได้ `400 INVALID_STATUS_TRANSITION`; ใน cancel-vs-cancel สต็อกสุดท้ายเป็น `10` (ไม่เป็น `14`) และมี `OrderStatusHistory` เพียง `1` รายการ |
 | **STS-F02-17** *(`v1.1-lab7-cr#25`)* | AC-02.6 | DB Integration (Rollback) | Seed Customer A, 2 Products, `PENDING` Order; ติดตั้ง DB Trigger จำลอง Error ระหว่างบันทึก `OrderStatusHistory` | Customer A เรียก `PATCH /api/orders/:id/cancel` | ได้ `500 INTERNAL_ERROR`; Transaction Rollback; DB `Order.status` ยังเป็น `PENDING`, สต็อกทั้ง 2 สินค้าไม่เปลี่ยน, ไม่มี History เพิ่ม |
 | **STS-F02-18** *(`v1.1-lab7-cr#25`)* | AC-02.6, AC-07.8 | Security / API Integration (Negative) | Seed Customer A (เจ้าของ `PENDING` Order, qty `2`, stock `8`), Customer B, Admin | เรียก `PATCH /api/orders/:id/cancel` แบบ (1) ไม่มี Cookie, (2) Customer B, (3) Admin | (1) `401 UNAUTHORIZED`, (2) `403 FORBIDDEN_RESOURCE` (ไม่รั่วไหลข้อมูล Order), (3) `403 FORBIDDEN_ROLE`; ทุกกรณี Order ยังเป็น `PENDING`, สต็อกยังเป็น `8`, ไม่มี History เพิ่ม |
+| **STS-F02-19** *(Final Audit Fix)* | AC-02.1 | API Integration (Boundary/Negative) | Seed Customer และ Inactive Product (`isActive: false`, `stockQuantity: 10`) | เรียก `POST /api/orders` ด้วย `productId` ที่ถูกปิดการขาย (`requireActiveProducts: true`) | `404 PRODUCT_NOT_FOUND`; ไม่มี Order ถูกสร้าง; สต็อกยังคงเป็น `10` |
 
 ## 5. Completion Evidence
 - **TDD Evidence:**
   - Red Phase (Failing Tests): https://github.com/supxrpoxm/cpe334-food-ordering/commit/a3f67a7
   - Green Phase (Passing Implementation): https://github.com/supxrpoxm/cpe334-food-ordering/commit/72e50da
-- **Merged PR:** [รอใส่ลิงก์ GitHub PR หลังเพื่อนกด Merge เข้า staging]
+  - Final Active-Product Fix: RED `c09935f` (`STS-F02-19`) → GREEN `bd7f960`
+- **Merged PRs:** PR #8 (`feat/sprint1-implementation` → `staging`) → PR #9 (`staging` → `main` commit `011fa42`, `v1.0.0-sprint1`) · CR #25 PR #26 (`f84d19a`)

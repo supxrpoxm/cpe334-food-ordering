@@ -89,9 +89,12 @@ export function AuthHeader() {
         <>
           <Link className="hover:underline" href="/order">Place an order</Link>
           {user?.role === 'CUSTOMER' && (
-            <Link className="hover:underline" href="/cart" aria-label="Shopping cart">
-              Cart{cartCount > 0 ? ` (${cartCount})` : ''}
-            </Link>
+            <>
+              <Link className="hover:underline" href="/orders">My orders</Link>
+              <Link className="hover:underline" href="/cart" aria-label="Shopping cart">
+                Cart{cartCount > 0 ? ` (${cartCount})` : ''}
+              </Link>
+            </>
           )}
         </>
       )}

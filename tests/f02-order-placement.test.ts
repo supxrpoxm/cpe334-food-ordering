@@ -200,6 +200,26 @@ describe('F-02 Customer Order Placement', () => {
     expect(await getStock(product.id)).toBe(10);
   });
 
+  it('STS-F02-19 rejects creating an order containing an inactive product with 404 PRODUCT_NOT_FOUND', async () => {
+    const { cookie } = await seedCustomerAndProduct();
+    const inactiveProduct = await createProduct({
+      name: 'Archived Dish',
+      price: '99.00',
+      stockQuantity: 10,
+      categoryName: 'Main Course',
+      isActive: false,
+    });
+
+    const response = await postOrder(cookie, {
+      items: [{ productId: inactiveProduct.id, quantity: 1 }],
+    });
+
+    expect(response.status).toBe(404);
+    expect(errorCode(response)).toBe('PRODUCT_NOT_FOUND');
+    await expectNoOrders();
+    expect(await getStock(inactiveProduct.id)).toBe(10);
+  });
+
   it('STS-F02-04 rejects client-supplied unitPrice', async () => {
     const { product, cookie } = await seedCustomerAndProduct();
 
