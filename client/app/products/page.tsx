@@ -29,6 +29,8 @@ export default function ProductsPage() {
   const [search, setSearch] = useState('');
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [inStockOnly, setInStockOnly] = useState(false);
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
   const [sort, setSort] = useState('default');
   const [page, setPage] = useState(1);
 
@@ -55,6 +57,8 @@ export default function ProductsPage() {
         params.set('categories', selectedCategories.join(','));
       }
       if (inStockOnly) params.set('inStock', 'true');
+      if (minPrice.trim() !== '') params.set('minPrice', minPrice.trim());
+      if (maxPrice.trim() !== '') params.set('maxPrice', maxPrice.trim());
       if (sort !== 'default') params.set('sort', sort);
 
       const response = await fetch(`/api/v1/products?${params.toString()}`, {
@@ -80,7 +84,7 @@ export default function ProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, selectedCategories, inStockOnly, sort]);
+  }, [page, search, selectedCategories, inStockOnly, minPrice, maxPrice, sort]);
 
   useEffect(() => {
     void loadProducts();
@@ -97,6 +101,8 @@ export default function ProductsPage() {
     setSearch('');
     setSelectedCategories([]);
     setInStockOnly(false);
+    setMinPrice('');
+    setMaxPrice('');
     setSort('default');
     setPage(1);
   }
@@ -105,6 +111,8 @@ export default function ProductsPage() {
     search.trim() !== '' ||
     selectedCategories.length > 0 ||
     inStockOnly ||
+    minPrice.trim() !== '' ||
+    maxPrice.trim() !== '' ||
     sort !== 'default';
 
   async function addToCart(product: Product) {
@@ -203,6 +211,38 @@ export default function ProductsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-4">
+            <label className="flex items-center gap-1.5 text-sm font-semibold text-stone-700">
+              Min ฿
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={minPrice}
+                onChange={(e) => {
+                  setMinPrice(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="0"
+                className="min-h-10 w-24 rounded-lg border border-stone-400 px-2.5 text-sm font-normal text-stone-900"
+              />
+            </label>
+
+            <label className="flex items-center gap-1.5 text-sm font-semibold text-stone-700">
+              Max ฿
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={maxPrice}
+                onChange={(e) => {
+                  setMaxPrice(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Any"
+                className="min-h-10 w-24 rounded-lg border border-stone-400 px-2.5 text-sm font-normal text-stone-900"
+              />
+            </label>
+
             <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-stone-800">
               <input
                 type="checkbox"

@@ -312,7 +312,12 @@ export async function createOrderWithStockAndPricing(
     }
 
     return await prisma.$transaction(
-      async (tx) => createOrderInTransaction(tx, { userId, items }),
+      async (tx) =>
+        createOrderInTransaction(tx, {
+          userId,
+          items,
+          requireActiveProducts: true,
+        }),
       {
         maxWait: 10_000,
         timeout: 20_000,

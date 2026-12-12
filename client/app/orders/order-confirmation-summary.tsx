@@ -34,6 +34,32 @@ type OrderConfirmationSummaryProps = {
   refunds?: RefundRequestRecord[];
 };
 
+const ORDER_HEADING: Record<string, { eyebrow: string; heading: string }> = {
+  PENDING: { eyebrow: 'Order confirmed', heading: 'Thank you for your order' },
+  CONFIRMED: {
+    eyebrow: 'Order confirmed by kitchen',
+    heading: 'Your order is confirmed',
+  },
+  PREPARING: {
+    eyebrow: 'In the kitchen',
+    heading: 'Your order is being prepared',
+  },
+  READY: { eyebrow: 'Ready for pickup', heading: 'Your order is ready' },
+  PAID: {
+    eyebrow: 'Payment received',
+    heading: 'Thank you — your order is paid',
+  },
+  SHIPPED: { eyebrow: 'Order shipped', heading: 'Your order is on the way' },
+  COMPLETED: {
+    eyebrow: 'Order completed',
+    heading: 'Thank you — your order is complete',
+  },
+  CANCELLED: {
+    eyebrow: 'Order cancelled',
+    heading: 'Your order has been cancelled',
+  },
+};
+
 export function OrderConfirmationSummary({
   orderId,
   status,
@@ -63,7 +89,10 @@ export function OrderConfirmationSummary({
   refunds = [],
 }: OrderConfirmationSummaryProps) {
   const isCancelled = status === 'CANCELLED';
-  const isPaid = status === 'PAID';
+  const headingMeta = ORDER_HEADING[status] || {
+    eyebrow: `Order · ${status}`,
+    heading: 'Order details',
+  };
 
   return (
     <section
@@ -76,15 +105,9 @@ export function OrderConfirmationSummary({
           isCancelled ? 'text-red-800' : 'text-green-800'
         }`}
       >
-        {isCancelled ? 'Order cancelled' : isPaid ? 'Payment received' : 'Order confirmed'}
+        {headingMeta.eyebrow}
       </p>
-      <h1 className="mt-2 text-4xl font-bold">
-        {isCancelled
-          ? 'Your order has been cancelled'
-          : isPaid
-            ? 'Thank you — your order is paid'
-            : 'Thank you for your order'}
-      </h1>
+      <h1 className="mt-2 text-4xl font-bold">{headingMeta.heading}</h1>
 
       {payMessage && (
         <div
